@@ -13,21 +13,9 @@ function go(view) {
   if (view === "analytics") renderAnalytics();
   if (view === "settings") renderSettings();
 }
-document.addEventListener("DOMContentLoaded", () => {
-  document.querySelectorAll(".nav button").forEach(b => b.addEventListener("click", () => go(b.dataset.view)));
-  document.getElementById("caption").addEventListener("input", updateCharCount);
-  document.getElementById("mediaUrl").addEventListener("input", updatePreview);
-  renderDashboard();
-  checkBackend();
-});
 
-async function checkBackend() {
-  const ok = await pingBackend();
-  const el = document.getElementById("backendStatus");
-  if (!el) return;
-  el.textContent = ok ? "Backend: connected" : "Backend: not running";
-  el.className = ok ? "key-status ok" : "key-status missing";
-}
+
+
 
 function toast(msg, kind) {
   const t = document.createElement("div");
@@ -54,11 +42,11 @@ function renderDashboard() {
   const upcoming = DB.posts.filter(p => p.status === "scheduled").sort((a, b) => new Date(a.scheduleTime) - new Date(b.scheduleTime)).slice(0, 6);
   document.getElementById("upcomingCount").textContent = DB.posts.filter(p => p.status === "scheduled").length + " total";
   document.getElementById("upcomingList").innerHTML = upcoming.length ? upcoming.map(postRowHTML).join("") :
-    `<div class="empty">Nothing scheduled. <a href="#" onclick="go('compose');return false;" style="color:var(--accent);font-weight:600;">Write a post</a> to fill your queue.</div>`;
+    `<div class="empty">Nothing scheduled. <a href="#" data-act="go" data-arg="compose" style="color:var(--accent);font-weight:600;">Write a post</a> to fill your queue.</div>`;
 
   document.getElementById("dashAccounts").innerHTML = DB.accounts.length ? DB.accounts.map(a => `
     <div class="kv"><span>${escapeHtml(a.handle)} <span style="color:var(--ink-soft);">· ${a.platform}</span></span><b>${fmt(a.followers || 0)}</b></div>
-  `).join("") : `<div class="empty">No accounts yet.</div>`;
+  `).join("") : `<div class="empty">No accounts yet. <a href="#" data-act="go" data-arg="accounts" style="color:var(--accent);font-weight:600;">Connect one</a>.</div>`;
 
   const recent = DB.posts.filter(p => p.status === "published").sort((a, b) => new Date(b.publishedAt || b.scheduleTime || 0) - new Date(a.publishedAt || a.scheduleTime || 0)).slice(0, 5);
   document.getElementById("recentPosts").innerHTML = recent.length ? recent.map(postRowHTML).join("") : `<div class="empty">Nothing published yet.</div>`;
@@ -72,10 +60,10 @@ function postRowHTML(p) {
   const statusPill = p.status === "published"
     ? (failed ? `<span class="status-pill fail">some failed</span>` : `<span class="status-pill ok">sent</span>`)
     : "";
-  return `<div class="post-row" onclick="openPost('${p.id}')" style="cursor:pointer;">
+  return `<div class="post-row" data-act="openPost" data-arg="${p.id}" style="cursor:pointer;">
     <div class="platform-dot" style="background:${accts[0] ? (accts[0].color || PLATFORM_COLORS[accts[0].platform]) : '#999'}"></div>
     <div class="post-body">
-      <div class="cap">${escapeHtml(p.caption) || "<em style='color:var(--ink-soft)'>(no caption)</em>"}</div>
+      <div class="cap">${escapeHtml(p.title || p.caption) || "<em style='color:var(--ink-soft)'>(no caption)</em>"}</div>
       <div class="post-meta">${tags} <span>${when}</span> ${statusPill}</div>
     </div>
   </div>`;
@@ -93,90 +81,33 @@ function openPost(id) {
   document.getElementById("postModalContent").innerHTML = `
     <h3>Post details</h3>
     <div class="field"><label>Caption</label><div style="font-size:13.5px;white-space:pre-wrap;">${escapeHtml(p.caption) || "(none)"}</div></div>
+    ${p.title ? `<div class="field"><label>Title</label><div style="font-size:13.5px;">${escapeHtml(p.title)}</div></div>` : ""}
     ${p.mediaUrl ? `<div class="field"><label>Media</label><div style="font-size:12.5px;word-break:break-all;color:var(--ink-soft);">${escapeHtml(p.mediaUrl)}</div></div>` : ""}
     <div class="field"><label>Accounts</label><div>${accts.map(a => `<span class="tag" style="background:${a.color || PLATFORM_COLORS[a.platform]};margin-right:5px;">${a.platform} ${escapeHtml(a.handle)}</span>`).join("")}</div></div>
     <div class="field"><label>Status</label><div style="font-size:13px;text-transform:capitalize;">${p.status} ${p.scheduleTime ? "· " + fmtDate(p.scheduleTime) : ""}</div></div>
     ${resultsHtml ? `<div class="field"><label>Publish results</label>${resultsHtml}</div>` : ""}
     <div class="modal-actions">
-      ${p.status === "scheduled" ? `<button class="btn secondary" onclick="attemptPublish('${p.id}')">Publish now</button>` : ""}
-      ${p.status !== "published" ? `<button class="btn danger" onclick="deletePost('${p.id}')">Delete</button>` : ""}
-      <button class="btn secondary" onclick="closePostModal()">Close</button>
+      ${p.status === "draft" ? `<button class="btn secondary" data-act="attemptPublish" data-arg="${p.id}">Publish now</button>` : ""}
+      ${p.status !== "published" ? `<button class="btn danger" data-act="deletePost" data-arg="${p.id}">Delete</button>` : ""}
+      <button class="btn secondary" data-act="closePostModal">Close</button>
     </div>
   `;
   document.getElementById("postModalBg").classList.add("active");
 }
 function closePostModal() { document.getElementById("postModalBg").classList.remove("active"); }
 
-async function attemptPublish(id) {
-  const p = DB.posts.find(x => x.id === id);
-  if (!p) return;
-  toast("Publishing…");
-  const results = await publishPostEverywhere(p);
-  p.publishResults = results;
-  const anyOk = results.some(r => r.ok);
-  const allOk = results.every(r => r.ok);
-  p.status = "published";
-  p.publishedAt = new Date().toISOString();
-  persist();
-  openPost(id);
-  refreshBackground();
-  if (allOk) toast("Published everywhere.", "ok");
-  else if (anyOk) toast("Published to some accounts — check details.", "err");
-  else toast("Publishing failed. Check API keys in Settings.", "err");
-}
 
-function deletePost(id) {
-  DB.posts = DB.posts.filter(x => x.id !== id);
-  persist(); closePostModal(); refreshCurrentView(); toast("Post deleted.");
-}
+
+
 
 /* ---------- Compose ---------- */
-let selectedAccountIds = new Set();
-function renderCompose() {
-  selectedAccountIds = new Set();
-  document.getElementById("composeAccounts").innerHTML = DB.accounts.length ? DB.accounts.map(a => {
-    const hasKeys = platformHasKeys(a.platform);
-    const isIntegrated = !!PLATFORM_KEY_FIELDS[a.platform];
-    return `
-    <label class="platform-pick" id="pick-${a.id}">
-      <input type="checkbox" onchange="toggleAccount('${a.id}')">
-      <span class="swatch" style="background:${a.color || PLATFORM_COLORS[a.platform]}"></span>
-      ${a.platform} · ${escapeHtml(a.handle)}
-      ${isIntegrated && !hasKeys ? `<span class="lock-ico" title="No API key set for ${a.platform}">🔒</span>` : ""}
-    </label>`;
-  }).join("") : `<div class="empty">Add an account first, in the Accounts tab.</div>`;
-  document.getElementById("caption").value = "";
-  document.getElementById("mediaUrl").value = "";
-  document.getElementById("scheduleTime").value = "";
-  updateCharCount();
-  updatePreview();
-}
-function toggleAccount(id) {
-  const el = document.getElementById("pick-" + id);
-  if (selectedAccountIds.has(id)) { selectedAccountIds.delete(id); el.classList.remove("checked"); }
-  else { selectedAccountIds.add(id); el.classList.add("checked"); }
-  updateCharCount(); updatePreview();
-}
-function updateCharCount() {
-  const len = document.getElementById("caption").value.length;
-  document.getElementById("charcount").textContent = len + " characters";
-  const warnBox = document.getElementById("limitWarnings");
-  let warnings = [];
-  selectedAccountIds.forEach(id => {
-    const a = DB.accounts.find(x => x.id === id);
-    if (!a) return;
-    const limit = PLATFORM_LIMITS[a.platform];
-    if (limit && len > limit) warnings.push(`<span class="warn">Over ${a.platform}'s ${limit}-character limit by ${len - limit}.</span>`);
-    if (PLATFORM_KEY_FIELDS[a.platform] && !platformHasKeys(a.platform)) {
-      warnings.push(`<span class="warn">No API key saved for ${a.platform} yet — <a href="#" onclick="go('settings');return false;" style="color:var(--bad);">add one in Settings</a> to publish automatically, or send it manually.</span>`);
-    }
-  });
-  warnBox.innerHTML = warnings.join("<br>");
-  updatePreview();
-}
+
+
+
+
 function updatePreview() {
   const cap = document.getElementById("caption").value;
-  const media = document.getElementById("mediaUrl").value;
+  const media = composeFile ? "Video: " + composeFile.name : document.getElementById("mediaUrl").value;
   const box = document.getElementById("composePreview");
   if (!cap && !media && selectedAccountIds.size === 0) {
     box.innerHTML = `<div class="empty">Your post preview appears here as you type.</div>`;
@@ -190,54 +121,10 @@ function updatePreview() {
   `;
 }
 
-function buildPostFromForm(status) {
-  const caption = document.getElementById("caption").value.trim();
-  const mediaUrl = document.getElementById("mediaUrl").value.trim();
-  const scheduleTime = document.getElementById("scheduleTime").value;
-  if (status !== "draft" && selectedAccountIds.size === 0) { toast("Pick at least one account."); return null; }
-  return {
-    id: cuid(),
-    caption, mediaUrl,
-    accountIds: [...selectedAccountIds],
-    scheduleTime: scheduleTime || null,
-    status,
-    createdAt: new Date().toISOString(),
-    publishedAt: null,
-    publishResults: []
-  };
-}
-function saveDraft() {
-  const p = buildPostFromForm("draft");
-  if (!p) return;
-  DB.posts.push(p); persist();
-  toast("Draft saved."); go("drafts");
-}
-function scheduleForLater() {
-  const scheduleTime = document.getElementById("scheduleTime").value;
-  if (!scheduleTime) { toast("Pick a schedule time first, or use Publish now."); return; }
-  const p = buildPostFromForm("scheduled");
-  if (!p) return;
-  DB.posts.push(p); persist();
-  toast("Post scheduled.");
-  go("dashboard");
-}
-async function publishNow() {
-  const p = buildPostFromForm("draft"); // build as draft, then attempt publish
-  if (!p) return;
-  DB.posts.push(p); persist();
-  toast("Publishing…");
-  const results = await publishPostEverywhere(p);
-  p.publishResults = results;
-  p.status = "published";
-  p.publishedAt = new Date().toISOString();
-  persist();
-  const allOk = results.every(r => r.ok);
-  const anyOk = results.some(r => r.ok);
-  if (allOk) toast("Published to every selected account.", "ok");
-  else if (anyOk) toast("Published to some accounts — open the post for details.", "err");
-  else toast("Nothing published — check API keys in Settings.", "err");
-  go("dashboard");
-}
+
+
+
+
 
 /* ---------- Calendar ---------- */
 let calCursor = new Date();
@@ -271,7 +158,7 @@ function renderCalendar() {
     const postsHtml = dayPosts.slice(0, 3).map(p => {
       const a = DB.accounts.find(x => x.id === p.accountIds[0]);
       const color = a ? (a.color || PLATFORM_COLORS[a.platform]) : "#999";
-      return `<div class="cal-post" style="background:${color}" onclick="openPost('${p.id}')" title="${escapeHtml(p.caption)}">${escapeHtml(p.caption) || "(no caption)"}</div>`;
+      return `<div class="cal-post" style="background:${color}" data-act="openPost" data-arg="${p.id}" title="${escapeHtml(p.caption)}">${escapeHtml(p.caption) || "(no caption)"}</div>`;
     }).join("");
     const more = dayPosts.length > 3 ? `<div style="font-size:10px;color:var(--ink-soft);">+${dayPosts.length - 3} more</div>` : "";
     return `<div class="cal-cell ${c.other ? 'other-month' : ''} ${isToday ? 'today' : ''}"><div class="datenum">${c.day}</div>${postsHtml}${more}</div>`;
@@ -291,65 +178,11 @@ function renderDrafts() {
 }
 
 /* ---------- Accounts ---------- */
-function renderAccounts() {
-  document.getElementById("acctGrid").innerHTML = DB.accounts.length ? DB.accounts.map(a => {
-    const initials = (a.handle || a.platform).replace("@", "").slice(0, 2).toUpperCase();
-    const postsCount = DB.posts.filter(p => p.accountIds.includes(a.id)).length;
-    const integrated = !!PLATFORM_KEY_FIELDS[a.platform];
-    const hasKeys = platformHasKeys(a.platform);
-    return `<div class="acct-card">
-      <div class="top">
-        <div class="acct-avatar" style="background:${a.color || PLATFORM_COLORS[a.platform]}">${initials}</div>
-        <div><div class="handle">${escapeHtml(a.handle)}</div><div class="plat">${a.platform}</div></div>
-      </div>
-      <div class="acct-stats">
-        <div><b>${fmt(a.followers || 0)}</b>followers</div>
-        <div><b>${postsCount}</b>posts</div>
-      </div>
-      ${integrated ? `<div class="key-status ${hasKeys ? 'ok' : 'missing'}">${hasKeys ? 'API key connected' : 'No API key — add one in Settings'}</div>` : `<div class="key-status missing">No auto-publish integration for ${a.platform} yet</div>`}
-      <div class="row-actions">
-        <button class="btn secondary small" onclick="openAcctModal('${a.id}')">Edit</button>
-        ${integrated ? `<button class="btn secondary small" onclick="go('settings')">${hasKeys ? 'Manage key' : 'Add key'}</button>` : ""}
-        <button class="btn danger small" onclick="deleteAccount('${a.id}')">Remove</button>
-      </div>
-    </div>`;
-  }).join("") : `<div class="empty">No accounts yet. Add your first one.</div>`;
-}
-function openAcctModal(id) {
-  document.getElementById("acctEditId").value = id || "";
-  if (id) {
-    const a = DB.accounts.find(x => x.id === id);
-    document.getElementById("acctModalTitle").textContent = "Edit account";
-    document.getElementById("acctPlatform").value = a.platform;
-    document.getElementById("acctHandle").value = a.handle;
-    document.getElementById("acctFollowers").value = a.followers || 0;
-  } else {
-    document.getElementById("acctModalTitle").textContent = "Add account";
-    document.getElementById("acctPlatform").value = "YouTube";
-    document.getElementById("acctHandle").value = "";
-    document.getElementById("acctFollowers").value = "";
-  }
-  document.getElementById("acctModalBg").classList.add("active");
-}
-function closeAcctModal() { document.getElementById("acctModalBg").classList.remove("active"); }
-function saveAccount() {
-  const id = document.getElementById("acctEditId").value;
-  const platform = document.getElementById("acctPlatform").value;
-  const handle = document.getElementById("acctHandle").value.trim() || "@untitled";
-  const followers = +document.getElementById("acctFollowers").value || 0;
-  if (id) {
-    const a = DB.accounts.find(x => x.id === id);
-    Object.assign(a, { platform, handle, followers });
-  } else {
-    DB.accounts.push({ id: cuid(), platform, handle, followers, color: PLATFORM_COLORS[platform] });
-  }
-  persist(); closeAcctModal(); renderAccounts(); toast("Account saved.");
-}
-function deleteAccount(id) {
-  if (!confirm("Remove this account?")) return;
-  DB.accounts = DB.accounts.filter(a => a.id !== id);
-  persist(); renderAccounts(); toast("Account removed.");
-}
+
+
+
+
+
 
 /* ---------- Analytics ---------- */
 function renderAnalytics() {
@@ -363,7 +196,7 @@ function renderAnalytics() {
   const rows = [...DB.stats].sort((a, b) => new Date(b.date) - new Date(a.date));
   tbody.innerHTML = rows.length ? rows.map(s => {
     const a = DB.accounts.find(x => x.id === s.accountId);
-    return `<tr><td>${escapeHtml(s.date)}</td><td>${a ? escapeHtml(a.handle) : "(removed)"}</td><td>${fmt(s.followers)}</td><td>${fmt(s.views)}</td><td>${s.engagement}%</td><td><button class="btn danger small" onclick="deleteStat('${s.id}')">Delete</button></td></tr>`;
+    return `<tr><td>${escapeHtml(s.date)}</td><td>${a ? escapeHtml(a.handle) : "(removed)"}</td><td>${fmt(s.followers)}</td><td>${fmt(s.views)}</td><td>${s.engagement}%</td><td><button class="btn danger small" data-act="deleteStat" data-arg="${s.id}">Delete</button></td></tr>`;
   }).join("") : `<tr><td colspan="6" style="color:var(--ink-soft);">No entries logged yet.</td></tr>`;
 }
 function openStatModal() {
@@ -396,83 +229,16 @@ function deleteStat(id) {
 }
 
 /* ---------- Settings ---------- */
-function renderSettings() {
-  document.getElementById("apiNotes").value = DB.notes || "";
-  const box = document.getElementById("apiKeysBox");
-  box.innerHTML = Object.keys(PLATFORM_KEY_FIELDS).map(platform => {
-    const fields = PLATFORM_KEY_FIELDS[platform];
-    const saved = KEYS[platform] || {};
-    const hasKeys = platformHasKeys(platform);
-    return `
-    <div class="panel" style="margin-bottom:16px;">
-      <div class="panel-head">
-        <h2>${platform}</h2>
-        <span class="key-status ${hasKeys ? 'ok' : 'missing'}">${hasKeys ? 'Connected' : 'Missing keys'}</span>
-      </div>
-      <div class="panel-body">
-        ${fields.map(f => `
-          <div class="field">
-            <label>${f.label}${f.optional ? ' (optional)' : ''}</label>
-            <div class="key-field">
-              <input type="password" id="key-${platform}-${f.name}" value="${escapeHtml(saved[f.name] || '')}" placeholder="Paste your ${f.label.toLowerCase()}">
-            </div>
-          </div>
-        `).join("")}
-        <button class="btn secondary small" onclick="saveKeysFor('${platform}')">Save ${platform} keys</button>
-        ${hasKeys ? `<button class="btn danger small" onclick="clearKeysFor('${platform}')">Clear</button>` : ""}
-      </div>
-    </div>`;
-  }).join("");
-  checkBackend();
-}
-function saveKeysFor(platform) {
-  const fields = PLATFORM_KEY_FIELDS[platform];
-  const values = {};
-  fields.forEach(f => { values[f.name] = document.getElementById(`key-${platform}-${f.name}`).value.trim(); });
-  KEYS[platform] = values;
-  persistKeys();
-  toast(`${platform} keys saved.`, "ok");
-  renderSettings();
-}
-function clearKeysFor(platform) {
-  KEYS[platform] = {};
-  persistKeys();
-  toast(`${platform} keys cleared.`);
-  renderSettings();
-}
+
+
+
 function saveNotes() {
   DB.notes = document.getElementById("apiNotes").value;
   persist(); toast("Notes saved.");
 }
-function exportData() {
-  const blob = new Blob([JSON.stringify(DB, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url; a.download = "solink-backup-" + new Date().toISOString().slice(0, 10) + ".json";
-  a.click(); URL.revokeObjectURL(url);
-  toast("Backup downloaded (this does not include API keys).");
-}
-function importData(evt) {
-  const file = evt.target.files[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const data = JSON.parse(reader.result);
-      if (!data.accounts || !data.posts) throw new Error("bad shape");
-      DB = data; persist();
-      toast("Backup imported.");
-      refreshCurrentView();
-    } catch (e) { toast("That file doesn't look like a SoLink backup."); }
-  };
-  reader.readAsText(file);
-}
-function resetAll() {
-  if (!confirm("This deletes all posts/accounts/stats stored in this browser (API keys are kept separately and untouched). Continue?")) return;
-  localStorage.removeItem(DB_KEY);
-  DB = loadDB(); persist();
-  refreshCurrentView();
-  toast("Data reset.");
-}
+
+
+
 
 /* ---------- Helpers ---------- */
 function fmt(n) {
@@ -498,5 +264,250 @@ function refreshBackground() {
   if (["dashboard", "drafts", "calendar"].includes(active)) go(active);
 }
 document.getElementById("postModalBg").addEventListener("click", e => { if (e.target.id === "postModalBg") closePostModal(); });
-document.getElementById("acctModalBg").addEventListener("click", e => { if (e.target.id === "acctModalBg") closeAcctModal(); });
 document.getElementById("statModalBg").addEventListener("click", e => { if (e.target.id === "statModalBg") closeStatModal(); });
+
+
+/* ================= Zernio-powered features ================= */
+const $ = id => document.getElementById(id);
+let selectedAccountIds = new Set();
+let composeFile = null;
+let busy = false;
+
+function platformsReady() { return DB.accounts.length > 0; }
+
+function updateStatus() {
+  const el = $("zStatus"); if (!el) return;
+  const has = !!getKey();
+  el.textContent = has ? "Zernio: key set" : "Zernio: no key";
+  el.className = "key-status " + (has ? "ok" : "missing");
+}
+
+async function syncNow(silent) {
+  if (!getKey()) { if (!silent) toast("Add your Zernio API key in Settings first.", "err"); return; }
+  try {
+    const n = await syncAccounts();
+    if (!silent) toast(n ? n + " account" + (n === 1 ? "" : "s") + " synced." : "No accounts connected yet. Use Connect below.", n ? "ok" : "");
+  } catch (e) { if (!silent) toast(e.message, "err"); }
+  refreshCurrentView();
+}
+
+/* ---------- Accounts ---------- */
+function renderAccounts() {
+  $("connectGrid").innerHTML = CONNECTABLE.map(p => `<button class="btn secondary" data-act="connectPlatform" data-arg="${p}"><span class="swatch" style="background:${PLATFORM_COLORS[PLATFORM_LABELS[p]]}"></span>${PLATFORM_LABELS[p]}</button>`).join("");
+  $("acctGrid").innerHTML = DB.accounts.length ? DB.accounts.map(a => {
+    const initials = (a.handle || a.platform).replace("@", "").slice(0, 2).toUpperCase();
+    const postsCount = DB.posts.filter(p => p.accountIds.includes(a.id)).length;
+    return `<div class="acct-card">
+      <div class="top"><div class="acct-avatar" style="background:${a.color}">${escapeHtml(initials)}</div>
+        <div><div class="handle">${escapeHtml(a.handle)}</div><div class="plat">${escapeHtml(a.platform)}</div></div></div>
+      <div class="acct-stats"><div><b>${fmt(a.followers)}</b>followers</div><div><b>${postsCount}</b>posts</div></div>
+      <div class="key-status ok">Connected through Zernio</div>
+      <div class="row-actions"><button class="btn danger small" data-act="disconnectAccount" data-arg="${a.id}">Disconnect</button></div>
+    </div>`;
+  }).join("") : `<div class="empty">No accounts yet. Add your Zernio key in Settings, then connect a platform above.</div>`;
+}
+async function connectPlatform(p) {
+  if (!CONNECTABLE.includes(p)) return;
+  if (!getKey()) { toast("Add your Zernio API key in Settings first.", "err"); go("settings"); return; }
+  toast("Opening " + PLATFORM_LABELS[p] + " sign-in…");
+  try { location.assign(await zConnectUrl(p)); } catch (e) { toast(e.message, "err"); }
+}
+async function disconnectAccount(id) {
+  const a = DB.accounts.find(x => x.id === id); if (!a) return;
+  if (!confirm("Disconnect " + a.handle + " from Zernio? Scheduled posts for it will not go out.")) return;
+  try { await zDisconnect(a.zid); DB.accounts = DB.accounts.filter(x => x.id !== id); persist(); renderAccounts(); toast("Account disconnected.", "ok"); }
+  catch (e) { toast(e.message, "err"); }
+}
+
+/* ---------- Compose ---------- */
+function renderCompose() {
+  selectedAccountIds = new Set(); composeFile = null;
+  $("composeAccounts").innerHTML = DB.accounts.length ? DB.accounts.map(a => `
+    <label class="platform-pick" id="pick-${a.id}"><input type="checkbox" data-pick="${a.id}">
+      <span class="swatch" style="background:${a.color}"></span>${escapeHtml(a.platform)} · ${escapeHtml(a.handle)}</label>`).join("")
+    : `<div class="empty">Connect an account first, in the Accounts tab.</div>`;
+  ["caption", "mediaUrl", "scheduleTime", "postTitle"].forEach(i => { $(i).value = ""; });
+  $("videoFile").value = ""; $("dropText").textContent = "Choose a video file (MP4 or MOV)"; $("drop").classList.remove("has");
+  $("uploadBar").hidden = true;
+  updateCharCount(); updatePreview();
+}
+function toggleAccount(id) {
+  const el = $("pick-" + id); if (!el) return;
+  if (selectedAccountIds.has(id)) { selectedAccountIds.delete(id); el.classList.remove("checked"); }
+  else { selectedAccountIds.add(id); el.classList.add("checked"); }
+  updateCharCount();
+}
+function onVideoChosen() {
+  const f = $("videoFile").files[0] || null;
+  if (f && f.size > 4 * 1024 * 1024 * 1024) { toast("That video is over 4 GB.", "err"); $("videoFile").value = ""; return; }
+  composeFile = f;
+  $("dropText").textContent = f ? f.name + " (" + (f.size / 1048576).toFixed(1) + " MB)" : "Choose a video file (MP4 or MOV)";
+  $("drop").classList.toggle("has", !!f);
+  if (f && !$("postTitle").value) $("postTitle").value = f.name.replace(/\.[^.]+$/, "").slice(0, 100);
+  updatePreview();
+}
+function updateCharCount() {
+  const len = $("caption").value.length;
+  $("charcount").textContent = len + " characters";
+  const w = [];
+  selectedAccountIds.forEach(id => {
+    const a = DB.accounts.find(x => x.id === id); if (!a) return;
+    const limit = PLATFORM_LIMITS[a.platform];
+    if (limit && len > limit) w.push(`<span class="warn">Over ${escapeHtml(a.platform)}'s ${limit}-character limit by ${len - limit}.</span>`);
+  });
+  $("limitWarnings").innerHTML = w.join("<br>");
+  updatePreview();
+}
+function buildPost(status) {
+  const mediaUrl = $("mediaUrl").value.trim();
+  const scheduleTime = $("scheduleTime").value;
+  if (mediaUrl && !/^https:\/\/[^\s]+$/i.test(mediaUrl)) { toast("The media link must start with https://", "err"); return null; }
+  if (status !== "draft" && !selectedAccountIds.size) { toast("Pick at least one account.", "err"); return null; }
+  const picked = [...selectedAccountIds].map(id => DB.accounts.find(a => a.id === id)).filter(Boolean);
+  const hasMedia = !!(composeFile || mediaUrl);
+  if (status !== "draft") {
+    if (picked.some(a => a.zplatform === "youtube") && !composeFile && !mediaUrl) { toast("YouTube needs a video.", "err"); return null; }
+    if (picked.some(a => a.zplatform === "youtube") && !$("postTitle").value.trim()) { toast("Add a title. YouTube requires one.", "err"); return null; }
+    if (picked.some(a => ["instagram", "tiktok"].includes(a.zplatform)) && !hasMedia) { toast("Instagram and TikTok need a video or image.", "err"); return null; }
+    if (!hasMedia && !$("caption").value.trim()) { toast("Write a caption or add media first.", "err"); return null; }
+  }
+  return { id: cuid(), caption: $("caption").value.trim(), title: $("postTitle").value.trim().slice(0, 100), visibility: $("visibility").value,
+    mediaUrl, accountIds: [...selectedAccountIds], scheduleTime: scheduleTime || null, status, zid: "",
+    createdAt: new Date().toISOString(), publishedAt: null, publishResults: [] };
+}
+function setBusy(on, label) {
+  busy = on;
+  document.querySelectorAll("#view-compose .btn").forEach(b => { b.disabled = on; });
+  const bar = $("uploadBar"); bar.hidden = !on; bar.value = 0;
+  if (label) toast(label);
+}
+async function deliver(p, file) {
+  const accts = p.accountIds.map(id => DB.accounts.find(a => a.id === id)).filter(Boolean);
+  if (!accts.length) throw new ZError("None of the selected accounts are connected any more.", "gone");
+  let mediaUrl = p.mediaUrl;
+  if (file) { setBusy(true, "Uploading video…"); mediaUrl = await zUploadVideo(file, pct => { $("uploadBar").value = pct; }); }
+  const body = { content: p.caption, title: p.title || undefined, visibility: p.visibility,
+    platforms: accts.map(a => ({ platform: a.zplatform, accountId: a.zid })), profileId: accts[0].profileId || undefined };
+  if (mediaUrl) body.mediaItems = [{ type: file || /\.(mp4|mov|m4v|webm)(\?|$)/i.test(mediaUrl) ? "video" : "image", url: mediaUrl }];
+  if (p.scheduleTime) { body.scheduledFor = new Date(p.scheduleTime).toISOString(); body.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone; }
+  else body.publishNow = true;
+  const data = await zCreatePost(body);
+  p.zid = String((data.post && (data.post._id || data.post.id)) || data._id || data.id || "").slice(0, 80);
+  p.publishResults = accts.map(a => ({ accountId: a.id, platform: a.platform, ok: true, message: p.scheduleTime ? "Scheduled at Zernio" : "Sent to Zernio" }));
+}
+async function submitPost(status) {
+  if (busy) return;
+  const p = buildPost(status); if (!p) return;
+  if (status === "scheduled") {
+    if (!p.scheduleTime) return toast("Pick a schedule time first, or use Publish now.", "err");
+    if (new Date(p.scheduleTime).getTime() < Date.now() + 60000) return toast("Pick a time at least a minute from now.", "err");
+  }
+  setBusy(true);
+  try {
+    await deliver(p, composeFile);
+    p.status = status; if (status === "published") p.publishedAt = new Date().toISOString();
+    DB.posts.push(p); persist(); setBusy(false);
+    toast(status === "scheduled" ? "Scheduled. Zernio will post it even if you close this page." : "Sent. Your post is going out now.", "ok");
+    go("dashboard");
+  } catch (e) {
+    p.status = "draft"; p.publishResults = [{ accountId: "", platform: "", ok: false, message: e.message }];
+    DB.posts.push(p); persist(); setBusy(false);
+    toast(e.message + " Your text was saved as a draft.", "err");
+  }
+}
+const publishNow = () => submitPost("published");
+const scheduleForLater = () => submitPost("scheduled");
+function saveDraft() {
+  const p = buildPost("draft"); if (!p) return;
+  DB.posts.push(p); persist();
+  toast(composeFile ? "Draft saved. The video file isn't kept, so choose it again when you publish." : "Draft saved."); go("drafts");
+}
+async function attemptPublish(id) {
+  const p = DB.posts.find(x => x.id === id); if (!p || busy) return;
+  if (!p.accountIds.length) return toast("Edit this draft: it has no accounts.", "err");
+  if (p.accountIds.some(i => { const a = DB.accounts.find(x => x.id === i); return a && a.zplatform === "youtube"; }) && !p.mediaUrl) return toast("YouTube needs a video. Compose a new post with the file attached.", "err");
+  busy = true; toast("Publishing…");
+  try { p.scheduleTime = null; await deliver(p, null); p.status = "published"; p.publishedAt = new Date().toISOString(); persist(); toast("Sent.", "ok"); }
+  catch (e) { p.publishResults = [{ accountId: "", platform: "", ok: false, message: e.message }]; persist(); toast(e.message, "err"); }
+  busy = false; openPost(id); refreshBackground();
+}
+async function deletePost(id) {
+  const p = DB.posts.find(x => x.id === id); if (!p) return;
+  if (p.status === "scheduled" && p.zid) { try { await zDeletePost(p.zid); } catch (e) { toast("Couldn't cancel it at Zernio: " + e.message, "err"); return; } }
+  DB.posts = DB.posts.filter(x => x.id !== id);
+  persist(); closePostModal(); refreshCurrentView(); toast("Post deleted.");
+}
+
+/* ---------- Settings ---------- */
+function renderSettings() {
+  $("apiNotes").value = DB.notes || "";
+  $("zKey").value = ""; $("zKey").placeholder = getKey() ? "A key is saved. Paste a new one to replace it." : "Paste your Zernio API key";
+  $("zRemember").checked = keyIsRemembered();
+  updateStatus();
+}
+function saveZernioKey() {
+  const v = $("zKey").value.trim();
+  if (!/^\S{16,200}$/.test(v)) return toast("That doesn't look like a Zernio key. Copy it again from the Zernio dashboard.", "err");
+  setKey(v, $("zRemember").checked); $("zKey").value = ""; updateStatus();
+  toast("Key saved. Syncing accounts…", "ok"); syncNow(false);
+}
+async function testZernio() {
+  try { const d = await zAccounts(); toast("Connected. " + (d.accounts || []).length + " account(s) found.", "ok"); }
+  catch (e) { toast(e.message, "err"); }
+}
+function clearZernioKey() { clearKey(); updateStatus(); renderSettings(); toast("Key removed from this browser."); }
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(DB, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = "solink-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+  a.click(); URL.revokeObjectURL(url);
+  toast("Backup downloaded. It does not include your API key.");
+}
+function importData(evt) {
+  const file = evt.target.files[0]; if (!file) return;
+  if (file.size > 5 * 1024 * 1024) return toast("That file is too large to be a SoLink backup.", "err");
+  const reader = new FileReader();
+  reader.onload = () => {
+    try { const raw = JSON.parse(reader.result); if (!raw || !Array.isArray(raw.posts)) throw 0; DB = cleanDB(raw); persist(); toast("Backup imported.", "ok"); refreshCurrentView(); }
+    catch (e) { toast("That file doesn't look like a SoLink backup.", "err"); }
+  };
+  reader.readAsText(file); evt.target.value = "";
+}
+function resetAll() {
+  if (!confirm("Delete all posts, stats and notes stored in this browser? Your Zernio key and Zernio account stay as they are.")) return;
+  localStorage.removeItem(DB_KEY); DB = loadDB(); syncNow(true); refreshCurrentView(); toast("Data reset.");
+}
+
+/* ---------- Events (no inline handlers, so the page can run under a strict CSP) ---------- */
+const ACTIONS = { go, openPost, closePostModal, attemptPublish, deletePost, saveDraft, scheduleForLater, publishNow, calShift, connectPlatform, disconnectAccount,
+  syncNow: () => syncNow(false), openStatModal, closeStatModal, saveStat, deleteStat, saveNotes, exportData, resetAll, saveZernioKey, testZernio, clearZernioKey,
+  pickVideo: () => $("videoFile").click() };
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-act]"); if (!el) return;
+  const fn = ACTIONS[el.dataset.act]; if (!fn) return;
+  e.preventDefault(); fn(el.dataset.arg);
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.pick) toggleAccount(t.dataset.pick);
+  else if (t.id === "importFile") importData(e);
+  else if (t.id === "videoFile") onVideoChosen();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") document.querySelectorAll(".modal-bg.active").forEach(m => m.classList.remove("active"));
+  if ((e.key === "Enter" || e.key === " ") && e.target.id === "drop") { e.preventDefault(); $("videoFile").click(); }
+});
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll(".nav button").forEach(b => b.addEventListener("click", () => go(b.dataset.view)));
+  $("caption").addEventListener("input", updateCharCount);
+  $("mediaUrl").addEventListener("input", updatePreview);
+  const q = new URLSearchParams(location.search);
+  if (q.has("connected") || q.has("error")) {
+    history.replaceState(null, "", location.pathname);
+    if (q.has("error")) toast("The connection didn't finish. Try connecting again.", "err");
+    else toast("Account connected. Syncing…", "ok");
+  }
+  updateStatus(); renderDashboard();
+  if (q.has("connected") && !q.has("error")) { go("accounts"); syncNow(true); } else syncNow(true);
+});

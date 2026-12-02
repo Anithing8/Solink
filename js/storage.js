@@ -1,81 +1,59 @@
-// storage.js — everything about persisting data in the browser.
-// Post/account/stat data lives in localStorage. API keys also live in
-// localStorage (never on a server) and are sent to the backend only
-// at the moment you publish a post.
+// storage.js — local data (posts, stats, accounts cache) + the Zernio API key.
+// Nothing here is ever sent anywhere except your own browser's storage and,
+// for the key, to Zernio itself over HTTPS.
 
-const DB_KEY = "solink_data_v1";
-const KEYS_KEY = "solink_keys_v1";
+const DB_KEY = "solink_data_v2";
+const ZKEY = "solink_zernio_key";
 
-const PLATFORM_LIMITS = { YouTube: 5000, Instagram: 2200, X: 280, TikTok: 2200, LinkedIn: 3000 };
-const PLATFORM_COLORS = { YouTube: "#C4302B", Instagram: "#B23A72", X: "#181A2A", TikTok: "#1F8E82", LinkedIn: "#2457A5" };
+const PLATFORM_LABELS = { youtube: "YouTube", instagram: "Instagram", twitter: "X", tiktok: "TikTok", linkedin: "LinkedIn", facebook: "Facebook", threads: "Threads", pinterest: "Pinterest", bluesky: "Bluesky" };
+const CONNECTABLE = ["youtube", "instagram", "tiktok", "twitter", "linkedin", "facebook", "threads", "pinterest"];
+const PLATFORM_LIMITS = { YouTube: 5000, Instagram: 2200, X: 280, TikTok: 2200, LinkedIn: 3000, Facebook: 63000, Threads: 500, Pinterest: 500, Bluesky: 300 };
+const PLATFORM_COLORS = { YouTube: "#C4302B", Instagram: "#B23A72", X: "#181A2A", TikTok: "#1F8E82", LinkedIn: "#2457A5", Facebook: "#1877F2", Threads: "#444", Pinterest: "#BD081C", Bluesky: "#0A7AFF" };
 
-// Which credential fields each platform needs before it can actually publish.
-const PLATFORM_KEY_FIELDS = {
-  YouTube: [
-    { name: "accessToken", label: "OAuth2 access token" },
-    { name: "refreshToken", label: "OAuth2 refresh token (optional)", optional: true }
-  ],
-  X: [
-    { name: "apiKey", label: "API key" },
-    { name: "apiSecret", label: "API key secret" },
-    { name: "accessToken", label: "Access token" },
-    { name: "accessSecret", label: "Access token secret" }
-  ],
-  Instagram: [
-    { name: "accessToken", label: "Page/IG access token" },
-    { name: "igUserId", label: "Instagram Business account ID" }
-  ]
-};
+function cuid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+const SAFE_ID = /^[\w.-]{1,64}$/;
+const SAFE_COLOR = /^#[0-9a-fA-F]{3,8}$/;
 
-function cuid() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+// Keeps only the fields we expect, with the right types. Used for stored data and imports.
+function cleanDB(raw) {
+  const s = (v, n = 5000) => String(v == null ? "" : v).slice(0, n);
+  const db = { accounts: [], posts: [], stats: [], notes: s(raw && raw.notes) };
+  const arr = x => (Array.isArray(x) ? x : []);
+  arr(raw && raw.accounts).forEach(a => {
+    if (!a || !SAFE_ID.test(a.id || "") || !a.zid) return;
+    const platform = s(a.platform, 30).replace(/[^\w .-]/g, "");
+    db.accounts.push({ id: a.id, zid: s(a.zid, 80), zplatform: s(a.zplatform, 30).replace(/[^a-z0-9]/gi, "").toLowerCase(), profileId: s(a.profileId, 80), platform, handle: s(a.handle, 100), followers: +a.followers || 0, color: SAFE_COLOR.test(a.color || "") ? a.color : (PLATFORM_COLORS[platform] || "#888") });
+  });
+  arr(raw && raw.posts).forEach(p => {
+    if (!p || !SAFE_ID.test(p.id || "")) return;
+    const status = ["draft", "scheduled", "published"].includes(p.status) ? p.status : "draft";
+    db.posts.push({ id: p.id, caption: s(p.caption), title: s(p.title, 100), visibility: ["public", "unlisted", "private"].includes(p.visibility) ? p.visibility : "public",
+      mediaUrl: /^https:\/\//i.test(p.mediaUrl || "") ? s(p.mediaUrl, 2000) : "", accountIds: arr(p.accountIds).filter(i => SAFE_ID.test(i)),
+      scheduleTime: p.scheduleTime && !isNaN(new Date(p.scheduleTime)) ? s(p.scheduleTime, 40) : null, status, zid: s(p.zid, 80),
+      createdAt: s(p.createdAt, 40), publishedAt: p.publishedAt ? s(p.publishedAt, 40) : null,
+      publishResults: arr(p.publishResults).map(r => ({ accountId: s(r && r.accountId, 64), platform: s(r && r.platform, 30), ok: !!(r && r.ok), message: s(r && r.message, 300) })) });
+  });
+  arr(raw && raw.stats).forEach(t => {
+    if (!t || !SAFE_ID.test(t.id || "")) return;
+    db.stats.push({ id: t.id, accountId: s(t.accountId, 64), date: s(t.date, 20), followers: +t.followers || 0, views: +t.views || 0, engagement: +t.engagement || 0 });
+  });
+  return db;
 }
 
 function loadDB() {
-  try {
-    const raw = localStorage.getItem(DB_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch (e) {}
-  return {
-    accounts: [
-      { id: cuid(), platform: "YouTube", handle: "@yourchannel", followers: 0, color: PLATFORM_COLORS.YouTube },
-      { id: cuid(), platform: "Instagram", handle: "@yourhandle", followers: 0, color: PLATFORM_COLORS.Instagram },
-      { id: cuid(), platform: "X", handle: "@yourhandle", followers: 0, color: PLATFORM_COLORS.X }
-    ],
-    posts: [],
-    stats: [],
-    notes: ""
-  };
+  try { const raw = localStorage.getItem(DB_KEY); if (raw) return cleanDB(JSON.parse(raw)); } catch (e) {}
+  return cleanDB({});
 }
-
-function loadKeys() {
-  try {
-    const raw = localStorage.getItem(KEYS_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch (e) {}
-  return { YouTube: {}, X: {}, Instagram: {} };
-}
-
 let DB = loadDB();
-let KEYS = loadKeys();
+function persist() { try { localStorage.setItem(DB_KEY, JSON.stringify(DB)); } catch (e) {} }
 
-function persist() {
-  localStorage.setItem(DB_KEY, JSON.stringify(DB));
-}
-function persistKeys() {
-  localStorage.setItem(KEYS_KEY, JSON.stringify(KEYS));
-}
+// Old versions stored third-party platform keys in this browser. Remove them.
+try { localStorage.removeItem("solink_keys_v1"); localStorage.removeItem("solink_data_v1"); } catch (e) {}
 
-// Returns true only if every required field for a platform has a non-empty value.
-function platformHasKeys(platform) {
-  const fields = PLATFORM_KEY_FIELDS[platform];
-  if (!fields) return true; // platforms with no publish integration yet (TikTok, LinkedIn) are treated as "manual"
-  const saved = KEYS[platform] || {};
-  return fields.filter(f => !f.optional).every(f => (saved[f.name] || "").trim().length > 0);
+// Zernio key: this tab only by default; on this device only if "remember" is ticked.
+function getKey() { try { return sessionStorage.getItem(ZKEY) || localStorage.getItem(ZKEY) || ""; } catch (e) { return ""; } }
+function keyIsRemembered() { try { return !!localStorage.getItem(ZKEY); } catch (e) { return false; } }
+function setKey(key, remember) {
+  try { sessionStorage.removeItem(ZKEY); localStorage.removeItem(ZKEY); (remember ? localStorage : sessionStorage).setItem(ZKEY, key); } catch (e) {}
 }
-
-function missingKeyFields(platform) {
-  const fields = PLATFORM_KEY_FIELDS[platform] || [];
-  const saved = KEYS[platform] || {};
-  return fields.filter(f => !f.optional && !(saved[f.name] || "").trim());
-}
+function clearKey() { try { sessionStorage.removeItem(ZKEY); localStorage.removeItem(ZKEY); } catch (e) {} }

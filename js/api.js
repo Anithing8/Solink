@@ -1,64 +1,83 @@
-// api.js — frontend client for the SoLink backend (see /server).
-// The backend is what actually talks to YouTube / X / Instagram, because
-// those APIs either require OAuth signing or block direct browser calls
-// with CORS. This file just packages the request and reports what happened.
+// api.js — talks to the Zernio API (https://docs.zernio.com) with your key.
 
-// Change this if you deploy the backend somewhere other than localhost.
-const API_BASE = (window.SOLINK_API_BASE || "http://localhost:8787");
+const API_BASE = String(window.SOLINK_API_BASE || "https://zernio.com/api/v1").replace(/\/+$/, "");
 
-async function pingBackend() {
+class ZError extends Error { constructor(msg, code) { super(msg); this.code = code; } }
+
+async function zfetch(path, opts = {}) {
+  const key = getKey();
+  if (!key) throw new ZError("Add your Zernio API key in Settings first.", "nokey");
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 30000);
+  let res;
   try {
-    const res = await fetch(API_BASE + "/api/health", { method: "GET" });
-    return res.ok;
-  } catch (e) {
-    return false;
-  }
-}
-
-// Publishes one post to one platform. Returns { ok, message, url? }
-async function publishToPlatform(platform, account, post) {
-  const keys = KEYS[platform] || {};
-  const endpointMap = { YouTube: "/api/youtube/post", X: "/api/x/post", Instagram: "/api/instagram/post" };
-  const endpoint = endpointMap[platform];
-
-  if (!endpoint) {
-    return { ok: false, message: `${platform} doesn't have an automatic publish integration yet — post it manually.` };
-  }
-  if (!platformHasKeys(platform)) {
-    return { ok: false, message: `Missing API credentials for ${platform}. Add them in Settings → API Keys.`, needsKeys: true };
-  }
-
-  try {
-    const res = await fetch(API_BASE + endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        keys,
-        account: { handle: account.handle, igUserId: keys.igUserId },
-        caption: post.caption,
-        mediaUrl: post.mediaUrl || null
-      })
+    res = await fetch(API_BASE + path, {
+      method: opts.method || "GET", signal: ctl.signal, credentials: "omit", referrerPolicy: "no-referrer",
+      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      body: opts.body ? JSON.stringify(opts.body) : undefined
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      return { ok: false, message: data.error || `${platform} rejected the request (HTTP ${res.status}).` };
-    }
-    return { ok: true, message: data.message || "Published.", url: data.url };
   } catch (e) {
-    return { ok: false, message: `Couldn't reach the SoLink backend at ${API_BASE}. Is the server running? (see /server/README)` };
+    throw new ZError(e.name === "AbortError" ? "Zernio took too long to answer. Try again." :
+      "Couldn't reach Zernio. If your connection is fine, the browser may be blocking direct calls (CORS). See README, section Proxy.", "network");
+  } finally { clearTimeout(timer); }
+  let data = {};
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) {
+    const map = { 401: "Zernio rejected the key. Check it in Settings.", 403: "Your Zernio plan or key permissions don't allow this.", 429: "Too many requests. Wait a minute and retry." };
+    throw new ZError(String(data.error || data.message || map[res.status] || "Zernio error (HTTP " + res.status + ")").slice(0, 300), res.status);
   }
+  return data;
 }
 
-// Publishes to every account attached to a post, sequentially, and
-// returns a per-account result list so the UI can show exactly what
-// succeeded and what didn't.
-async function publishPostEverywhere(post) {
-  const results = [];
-  for (const accountId of post.accountIds) {
-    const account = DB.accounts.find(a => a.id === accountId);
-    if (!account) continue;
-    const result = await publishToPlatform(account.platform, account, post);
-    results.push({ accountId, platform: account.platform, ...result });
-  }
-  return results;
+const zAccounts = () => zfetch("/accounts");
+const zCreatePost = body => zfetch("/posts", { method: "POST", body });
+const zDeletePost = id => zfetch("/posts/" + encodeURIComponent(id), { method: "DELETE" });
+const zDisconnect = id => zfetch("/accounts/" + encodeURIComponent(id), { method: "DELETE" });
+
+async function zProfileId() {
+  const d = await zfetch("/profiles");
+  let p = (d.profiles || []).find(x => x.isDefault) || (d.profiles || [])[0];
+  if (!p) { const c = await zfetch("/profiles", { method: "POST", body: { name: "SoLink" } }); p = c.profile || c; }
+  return p._id || p.id;
+}
+
+async function zConnectUrl(platform) {
+  const profileId = await zProfileId();
+  const back = location.origin + location.pathname + "?connected=" + platform;
+  const d = await zfetch("/connect/" + encodeURIComponent(platform) + "?profileId=" + encodeURIComponent(profileId) + "&redirect_url=" + encodeURIComponent(back));
+  if (!/^https:\/\//i.test(d.authUrl || "")) throw new ZError("Zernio didn't return a valid sign-in link.", "bad");
+  return d.authUrl;
+}
+
+// Presigned upload: Zernio gives a one-time URL, the browser PUTs the file straight to it.
+async function zUploadVideo(file, onProgress) {
+  const type = file.type || "video/mp4";
+  const p = await zfetch("/media/presign", { method: "POST", body: { filename: file.name.slice(0, 120), contentType: type } });
+  if (!/^https:\/\//i.test(p.uploadUrl || "") || !/^https:\/\//i.test(p.publicUrl || "")) throw new ZError("Zernio returned an unexpected upload link.", "bad");
+  await new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("PUT", p.uploadUrl); x.setRequestHeader("Content-Type", type);
+    x.upload.onprogress = e => { if (e.lengthComputable && onProgress) onProgress(Math.round(e.loaded / e.total * 100)); };
+    x.onload = () => (x.status < 300 ? resolve() : reject(new ZError("Video upload failed (HTTP " + x.status + ").", "upload")));
+    x.onerror = () => reject(new ZError("Video upload was blocked or interrupted. Try again, or paste a public video URL instead.", "upload"));
+    x.send(file);
+  });
+  return p.publicUrl;
+}
+
+// Pull connected accounts from Zernio into the local cache.
+async function syncAccounts() {
+  const d = await zAccounts();
+  const list = (d.accounts || []).filter(a => a && a._id && a.isActive !== false);
+  const next = list.map(a => {
+    const zplatform = String(a.platform || "").toLowerCase();
+    const platform = PLATFORM_LABELS[zplatform] || zplatform;
+    const old = DB.accounts.find(x => x.zid === a._id);
+    return { id: old ? old.id : cuid(), zid: String(a._id), zplatform, profileId: String(a.profileId || ""), platform,
+      handle: String(a.displayName || a.username || platform).slice(0, 100),
+      followers: +(a.followersCount || a.followers || (old && old.followers) || 0),
+      color: PLATFORM_COLORS[platform] || "#888" };
+  });
+  DB.accounts = cleanDB({ accounts: next }).accounts; persist();
+  return next.length;
 }
