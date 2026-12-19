@@ -1,4 +1,4 @@
-// app.js — SoLink state, views, and event delegation.
+// app.js — SoLink state, views, charts, live preview, and event delegation.
 
 const $ = id => document.getElementById(id);
 
@@ -107,24 +107,24 @@ function refreshActive() {
 function postRowHTML(p) {
   const accts = p.accountIds.map(id => DB.accounts.find(a => a.id === id)).filter(Boolean);
   const first = accts[0];
-  const color = first ? first.color : "#555";
-  const icon = platformSvg(first ? first.zplatform : "", 14);
+  const color = first ? first.color : "#6B7280";
+  const icon = platformSvg(first ? first.zplatform : "", 16);
   const names = accts.map(a => esc(a.platform)).join(", ") || "No channel";
 
-  let statusHtml = `<span class="badge">Draft</span>`;
+  let statusHtml = `<span class="pill">Draft</span>`;
   let when = "Draft";
   if (p.status === "scheduled") {
-    statusHtml = `<span class="badge pending">${fmtRel(p.scheduleTime)}</span>`;
+    statusHtml = `<span class="pill pending">${fmtRel(p.scheduleTime)}</span>`;
     when = fmtDate(p.scheduleTime);
   } else if (p.status === "published") {
     const failed = (p.publishResults || []).some(r => !r.ok);
-    statusHtml = failed ? `<span class="badge fail">Failed</span>` : `<span class="badge ok">Published</span>`;
+    statusHtml = failed ? `<span class="pill fail">Failed</span>` : `<span class="pill ok">Published</span>`;
     when = fmtDate(p.publishedAt || p.scheduleTime);
   }
 
   return `
     <div class="post-row" data-act="openPost" data-arg="${p.id}">
-      <span class="plat-dot" style="background:${color}">${icon}</span>
+      <span class="plat-badge" style="background:${color}">${icon}</span>
       <div class="post-main">
         ${p.title ? `<div class="post-title">${esc(p.title)}</div>` : ""}
         <div class="post-cap">${esc(p.caption) || "<em>No caption</em>"}</div>
@@ -149,24 +149,27 @@ function renderDashboard() {
     setup.hidden = false;
     setup.innerHTML = `
       <div class="setup-head">
-        <h2>Get started</h2>
-        ${!DB.isDemo && !DB.accounts.length ? `<button class="btn secondary sm" data-act="loadDemoData">Load sample data</button>` : ""}
+        <div>
+          <h2>Get started with SoLink</h2>
+          <p>Connect Zernio once to publish and schedule across all your channels.</p>
+        </div>
+        ${!DB.isDemo && !DB.accounts.length ? `<button class="btn secondary sm" data-act="loadDemoData">Preview sample data</button>` : ""}
       </div>
       <div class="setup-steps">
         <div class="step ${hasKey ? "done" : ""}">
-          <div class="step-title">${hasKey ? "✓" : "1."} Add Zernio key</div>
-          <p>${hasKey ? "Key configured." : "Paste your free Zernio API key in Settings."}</p>
-          ${hasKey ? "" : `<div><button class="btn secondary sm" data-act="go" data-arg="settings">Settings</button></div>`}
+          <div class="step-top"><span class="step-num">${hasKey ? "✓" : "1"}</span> Add Zernio key</div>
+          <p>${hasKey ? "API key is configured." : "Paste your free Zernio API key in Settings."}</p>
+          ${hasKey ? "" : `<div><button class="btn accent sm" data-act="go" data-arg="settings">Open Settings</button></div>`}
         </div>
         <div class="step ${hasAccts ? "done" : ""}">
-          <div class="step-title">${hasAccts ? "✓" : "2."} Connect channels</div>
-          <p>${hasAccts ? `${DB.accounts.length} connected.` : "Link YouTube, Instagram, TikTok, or X."}</p>
-          ${hasAccts ? "" : `<div><button class="btn secondary sm" data-act="go" data-arg="accounts">Accounts</button></div>`}
+          <div class="step-top"><span class="step-num">${hasAccts ? "✓" : "2"}</span> Connect channels</div>
+          <p>${hasAccts ? `${DB.accounts.length} channel(s) active.` : "Link YouTube, Instagram, TikTok, or X via OAuth."}</p>
+          ${hasAccts ? "" : `<div><button class="btn secondary sm" data-act="go" data-arg="accounts">Connect Accounts</button></div>`}
         </div>
         <div class="step">
-          <div class="step-title">3. Publish or schedule</div>
-          <p>Upload a video and send it everywhere at once.</p>
-          <div><button class="btn secondary sm" data-act="newPost">Compose</button></div>
+          <div class="step-top"><span class="step-num">3</span> Publish or schedule</div>
+          <p>Upload a video, preview per channel, and ship it.</p>
+          <div><button class="btn secondary sm" data-act="newPost">Open Compose</button></div>
         </div>
       </div>`;
   } else {
@@ -174,10 +177,26 @@ function renderDashboard() {
   }
 
   $("statRow").innerHTML = `
-    <div class="metric"><div class="metric-label">Followers</div><div class="metric-val">${fmt(followers)}</div><div class="metric-sub">${DB.accounts.length} channels</div></div>
-    <div class="metric"><div class="metric-label">Scheduled</div><div class="metric-val">${scheduled.length}</div><div class="metric-sub">${scheduled[0] ? "next " + fmtRel(scheduled[0].scheduleTime) : "queue clear"}</div></div>
-    <div class="metric"><div class="metric-label">Published</div><div class="metric-val">${published.length}</div><div class="metric-sub">total sent</div></div>
-    <div class="metric"><div class="metric-label">Drafts</div><div class="metric-val">${drafts.length}</div><div class="metric-sub">in progress</div></div>
+    <div class="kpi">
+      <div class="kpi-top"><span class="kpi-label">Total followers</span><span class="kpi-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="2"/></svg></span></div>
+      <div class="kpi-val">${fmt(followers)}</div>
+      <div class="kpi-sub">${DB.accounts.length} connected channel${DB.accounts.length === 1 ? "" : "s"}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-top"><span class="kpi-label">Scheduled</span><span class="kpi-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></div>
+      <div class="kpi-val">${scheduled.length}</div>
+      <div class="kpi-sub">${scheduled[0] ? "next " + fmtRel(scheduled[0].scheduleTime) : "queue is clear"}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-top"><span class="kpi-label">Published</span><span class="kpi-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></div>
+      <div class="kpi-val">${published.length}</div>
+      <div class="kpi-sub">deliveries sent</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-top"><span class="kpi-label">Drafts</span><span class="kpi-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></div>
+      <div class="kpi-val">${drafts.length}</div>
+      <div class="kpi-sub">ready to finish</div>
+    </div>
   `;
 
   $("upcomingList").innerHTML = scheduled.length
@@ -187,13 +206,13 @@ function renderDashboard() {
   $("dashAccounts").innerHTML = DB.accounts.length
     ? DB.accounts.map(a => `
       <div class="kv-row">
-        <span style="display:flex;align-items:center;gap:9px;min-width:0;">
-          <span class="plat-dot" style="background:${a.color};width:24px;height:24px;">${platformSvg(a.zplatform, 12)}</span>
+        <span style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <span class="plat-badge" style="background:${a.color};width:26px;height:26px;border-radius:7px;">${platformSvg(a.zplatform, 13)}</span>
           <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><b>${esc(a.handle)}</b> <span style="color:var(--ink-3);">· ${esc(a.platform)}</span></span>
         </span>
         <b>${fmt(a.followers)}</b>
       </div>`).join("")
-    : `<div class="empty"><strong>No channels</strong>Connect accounts to get started.</div>`;
+    : `<div class="empty"><strong>No channels linked</strong>Connect accounts to get started.</div>`;
 
   $("recentPosts").innerHTML = published.length
     ? published.slice(0, 5).map(postRowHTML).join("")
@@ -243,7 +262,7 @@ function duplicatePost(id) {
   $("mediaUrl").value = p.mediaUrl || "";
   syncPickerDom();
   updateComposeMeta();
-  toast("Post duplicated.");
+  toast("Post duplicated into Compose.");
 }
 
 function composeForAccount(id) {
@@ -275,10 +294,10 @@ function renderCompose() {
     ? DB.accounts.map(a => `
       <label class="pick ${state.selectedIds.has(a.id) ? "on" : ""}" id="pick-${a.id}">
         <input type="checkbox" data-pick="${a.id}" ${state.selectedIds.has(a.id) ? "checked" : ""}>
-        ${platformSvg(a.zplatform, 13)}
+        <span style="color:${a.color};display:inline-flex;">${platformSvg(a.zplatform, 14)}</span>
         <span>${esc(a.handle)}</span>
       </label>`).join("")
-    : `<div class="hint">No channels connected. <a href="#" data-act="go" data-arg="accounts" style="text-decoration:underline;">Connect an account</a> first.</div>`;
+    : `<div class="hint">No channels connected. <a href="#" data-act="go" data-arg="accounts" style="color:var(--accent);font-weight:600;">Connect an account</a> first.</div>`;
 
   $("snippetBar").innerHTML = (DB.snippets || []).map(sn =>
     `<button type="button" class="chip" data-act="insertSnippet" data-arg="${sn.id}">+ ${esc(sn.label)}</button>`
@@ -315,9 +334,9 @@ function syncFileUI() {
   const f = state.file;
   $("drop").classList.toggle("has", !!f);
   $("chosenFileBar").hidden = !f;
-  $("dropText").textContent = f ? "Video selected" : "Drop a video or click to browse";
-  $("dropSub").textContent = f ? f.name : "MP4, MOV, WebM up to 4 GB";
-  if (f) $("chosenFileInfo").textContent = `${f.name} (${(f.size / 1048576).toFixed(1)} MB)`;
+  $("dropText").textContent = f ? "Video ready to upload" : "Drop a video here or click to browse";
+  $("dropSub").textContent = f ? f.name : "MP4, MOV, WebM up to 4 GB · Uploaded via Zernio";
+  if (f) $("chosenFileInfo").textContent = `${f.name} · ${(f.size / 1048576).toFixed(1)} MB`;
 }
 
 function setVideoFile(f) {
@@ -374,12 +393,24 @@ function updateComposeMeta() {
   picked.forEach(a => {
     const lim = PLATFORM_LIMITS[a.platform];
     if (lim && lim < minLimit) { minLimit = lim; tightest = a.platform; }
-    if (lim && len > lim) warns.push(`Over ${esc(a.platform)} limit by ${len - lim} chars.`);
+    if (lim && len > lim) warns.push(`Over ${esc(a.platform)} limit by ${len - lim} characters.`);
   });
 
   const cc = $("charcount");
-  cc.textContent = minLimit < Infinity ? `${len} / ${minLimit} (${tightest})` : `${len} characters`;
-  cc.classList.toggle("over", len > minLimit);
+  const fill = $("charMeterFill");
+  if (minLimit < Infinity) {
+    const pct = Math.min(100, Math.round((len / minLimit) * 100));
+    cc.textContent = `${len} / ${minLimit} (${tightest})`;
+    cc.classList.toggle("over", len > minLimit);
+    fill.style.width = pct + "%";
+    fill.className = "meter-fill" + (len > minLimit ? " over" : pct > 80 ? " warn" : "");
+  } else {
+    cc.textContent = `${len} characters`;
+    cc.classList.remove("over");
+    fill.style.width = Math.min(100, Math.round((len / 2200) * 100)) + "%";
+    fill.className = "meter-fill";
+  }
+
   $("limitWarnings").innerHTML = warns.join("<br>");
   updatePreview();
 }
@@ -405,11 +436,11 @@ function updatePreview() {
 
   const box = $("composePreview");
   if (!cap && !title && !state.file && !url && !picked.length) {
-    box.innerHTML = `<div class="card empty">Select a channel or start typing to preview.</div>`;
+    box.innerHTML = `<div class="empty"><strong>Live preview</strong>Select a channel and start typing to preview your post.</div>`;
     return;
   }
 
-  const acct = picked.find(a => a.id === state.previewId) || { platform: "Channel", zplatform: "youtube", handle: "@handle", color: "#333" };
+  const acct = picked.find(a => a.id === state.previewId) || { platform: "Channel", zplatform: "youtube", handle: "@handle", color: "#0F766E" };
   const initials = acct.handle.replace("@", "").slice(0, 2).toUpperCase();
 
   let media = "";
@@ -420,19 +451,25 @@ function updatePreview() {
     else if (/\.(mp4|mov|m4v|webm)(\?|$)/i.test(url)) media = `<div class="preview-media"><video src="${esc(url)}" controls playsinline muted></video></div>`;
   }
 
+  const isYt = acct.zplatform === "youtube";
   box.innerHTML = `
     <div class="preview-card">
       <div class="preview-head">
         <div class="avatar" style="background:${acct.color}">${esc(initials)}</div>
         <div style="flex:1;min-width:0;">
-          <div style="font-weight:600;font-size:13px;">${esc(acct.handle)}</div>
-          <div style="font-size:11.5px;color:var(--ink-3);">${esc(acct.platform)} · ${sched ? fmtDate(sched) : "Now"}</div>
+          <div style="font-weight:600;font-size:13.5px;">${esc(acct.handle)}</div>
+          <div style="font-size:11.5px;color:var(--ink-3);">${esc(acct.platform)} · ${sched ? "Scheduled " + fmtDate(sched) : "Publishing now"}</div>
         </div>
+        <span style="color:${acct.color}">${platformSvg(acct.zplatform, 17)}</span>
       </div>
       ${media}
       <div class="preview-body">
-        ${acct.zplatform === "youtube" && title ? `<div class="preview-title">${esc(title)}</div>` : ""}
+        ${isYt && title ? `<div class="preview-title">${esc(title)}</div>` : ""}
         <div class="preview-text">${esc(cap) || "<em>Caption preview…</em>"}</div>
+      </div>
+      <div class="preview-foot">
+        <span>${isYt ? "Visibility: " + esc($("visibility").value) : "Feed post"}</span>
+        <span>${picked.length} channel${picked.length === 1 ? "" : "s"}</span>
       </div>
     </div>`;
 }
@@ -570,22 +607,22 @@ function openPost(id) {
   const accts = p.accountIds.map(aid => DB.accounts.find(a => a.id === aid)).filter(Boolean);
   $("postModalContent").innerHTML = `
     <div class="modal-head">
-      <h3>${p.title ? esc(p.title) : "Post"}</h3>
+      <h3>${p.title ? esc(p.title) : "Post details"}</h3>
       <button class="icon-btn" data-act="closePostModal" aria-label="Close">✕</button>
     </div>
     <div class="field">
-      <div class="post-meta" style="margin-bottom:10px;">
-        <span class="badge">${p.status}</span>
+      <div class="post-meta" style="margin-bottom:12px;">
+        <span class="pill ${p.status === "published" ? "ok" : p.status === "scheduled" ? "pending" : ""}">${p.status}</span>
         ${p.scheduleTime ? `<span>${fmtDate(p.scheduleTime)}</span>` : ""}
         <span>${accts.map(a => esc(a.platform)).join(", ") || "No channels"}</span>
       </div>
-      <div style="white-space:pre-wrap;font-size:13.5px;padding:12px;background:var(--bg-subtle);border-radius:8px;">${esc(p.caption) || "(no caption)"}</div>
+      <div style="white-space:pre-wrap;font-size:13.5px;padding:12px 14px;background:var(--bg);border:1px solid var(--border);border-radius:8px;">${esc(p.caption) || "(no caption)"}</div>
     </div>
     ${p.mediaUrl ? `<div class="field"><label>Media</label><div class="hint" style="word-break:break-all;">${esc(p.mediaUrl)}</div></div>` : ""}
     <div class="modal-foot">
       ${p.status === "draft" ? `<button class="btn secondary sm" data-act="editPost" data-arg="${p.id}">Edit</button>` : ""}
       <button class="btn secondary sm" data-act="duplicatePost" data-arg="${p.id}">Duplicate</button>
-      ${p.status === "draft" ? `<button class="btn sm" data-act="attemptPublish" data-arg="${p.id}">Publish</button>` : ""}
+      ${p.status === "draft" ? `<button class="btn accent sm" data-act="attemptPublish" data-arg="${p.id}">Publish now</button>` : ""}
       ${p.status !== "published" ? `<button class="btn danger sm" data-act="deletePost" data-arg="${p.id}">Delete</button>` : ""}
     </div>`;
   $("postModalBg").classList.add("active");
@@ -627,7 +664,7 @@ async function deletePost(id) {
   closePostModal();
   updateChrome();
   refreshActive();
-  toast("Deleted.");
+  toast("Post deleted.");
 }
 
 /* ---------- Unified Queue ---------- */
@@ -646,7 +683,7 @@ function renderQueue() {
 
   $("queueList").innerHTML = items.length
     ? items.map(postRowHTML).join("")
-    : `<div class="empty"><strong>No posts found</strong>Try another filter or create a new post.</div>`;
+    : `<div class="empty"><strong>No matching posts</strong>Try another filter or create a new post.</div>`;
 }
 
 /* ---------- Calendar ---------- */
@@ -689,7 +726,7 @@ function renderCalendar() {
     });
     const items = list.slice(0, 3).map(p => {
       const a = DB.accounts.find(x => x.id === p.accountIds[0]);
-      return `<div class="cal-item" style="background:${a ? a.color : "#555"}" data-act="openPost" data-arg="${p.id}">${esc(p.title || p.caption) || "Post"}</div>`;
+      return `<div class="cal-item" style="background:${a ? a.color : "#6B7280"}" data-act="openPost" data-arg="${p.id}">${esc(p.title || p.caption) || "Post"}</div>`;
     }).join("");
     return `<div class="cal-cell ${c.other ? "other" : ""} ${c.dt.toDateString() === today ? "today" : ""}" data-act="openDayModal" data-arg="${iso}"><div class="cal-num">${c.d}</div>${items}</div>`;
   }).join("");
@@ -708,9 +745,9 @@ function openDayModal(iso) {
       <h3>${dt.toLocaleDateString(undefined, { weekday: "short", month: "long", day: "numeric" })}</h3>
       <button class="icon-btn" data-act="closeDayModal" aria-label="Close">✕</button>
     </div>
-    ${list.length ? `<div class="list">${list.map(postRowHTML).join("")}</div>` : `<div class="empty">No posts on this day.</div>`}
+    ${list.length ? `<div class="panel" style="margin:0;">${list.map(postRowHTML).join("")}</div>` : `<div class="empty">No posts scheduled for this day.</div>`}
     <div class="modal-foot">
-      <button class="btn sm" data-act="composeOnDate" data-arg="${iso}">Schedule post</button>
+      <button class="btn accent sm" data-act="composeOnDate" data-arg="${iso}">+ Schedule post</button>
     </div>`;
   $("dayModalBg").classList.add("active");
 }
@@ -731,35 +768,37 @@ async function syncNow(silent) {
 
 function renderAccounts() {
   $("connectGrid").innerHTML = CONNECTABLE.map(p =>
-    `<button class="btn secondary sm" data-act="connectPlatform" data-arg="${p}">${platformSvg(p, 13)} ${PLATFORM_LABELS[p]}</button>`
+    `<button class="btn secondary sm" data-act="connectPlatform" data-arg="${p}"><span style="color:${PLATFORM_COLORS[PLATFORM_LABELS[p]]};display:inline-flex;">${platformSvg(p, 14)}</span> ${PLATFORM_LABELS[p]}</button>`
   ).join("");
-  $("acctTotalSub").textContent = `${DB.accounts.length} active`;
   $("acctGrid").innerHTML = DB.accounts.length
     ? DB.accounts.map(a => {
       const count = DB.posts.filter(p => p.accountIds.includes(a.id)).length;
       return `
         <div class="acct-card">
           <div class="acct-top">
-            <span class="plat-dot" style="background:${a.color}">${platformSvg(a.zplatform, 14)}</span>
+            <span class="plat-badge" style="background:${a.color}">${platformSvg(a.zplatform, 16)}</span>
             <div style="min-width:0;">
               <div class="acct-handle">${esc(a.handle)}</div>
               <div class="acct-plat">${esc(a.platform)}</div>
             </div>
           </div>
-          <div class="acct-meta"><span><b>${fmt(a.followers)}</b> followers</span><span><b>${count}</b> posts</span></div>
+          <div class="acct-stats">
+            <div><b>${fmt(a.followers)}</b>followers</div>
+            <div><b>${count}</b>posts</div>
+          </div>
           <div class="actions">
-            <button class="btn secondary sm" data-act="composeForAccount" data-arg="${a.id}">Post</button>
+            <button class="btn secondary sm" data-act="composeForAccount" data-arg="${a.id}">+ Post</button>
             <button class="btn ghost sm" data-act="disconnectAccount" data-arg="${a.id}">Disconnect</button>
           </div>
         </div>`;
     }).join("")
-    : `<div class="card empty" style="grid-column:1/-1;">No connected accounts yet.</div>`;
+    : `<div class="panel empty" style="grid-column:1/-1;"><strong>No connected channels</strong>Connect a platform above to start publishing.</div>`;
 }
 
 async function connectPlatform(p) {
   if (!CONNECTABLE.includes(p)) return;
   if (!getKey()) { toast("Add your Zernio API key first.", "err"); return go("settings"); }
-  toast("Opening " + PLATFORM_LABELS[p] + "…");
+  toast("Opening " + PLATFORM_LABELS[p] + " OAuth…");
   try { location.assign(await zConnectUrl(p)); } catch (e) { toast(e.message, "err"); }
 }
 
@@ -774,7 +813,7 @@ async function disconnectAccount(id) {
   persist();
   updateChrome();
   renderAccounts();
-  toast("Disconnected.");
+  toast("Channel disconnected.");
 }
 
 /* ---------- Analytics ---------- */
@@ -785,10 +824,10 @@ function renderAnalytics() {
   const top = DB.accounts.slice().sort((a, b) => (+b.followers || 0) - (+a.followers || 0))[0];
 
   $("analyticsKpiRow").innerHTML = `
-    <div class="metric"><div class="metric-label">Audience</div><div class="metric-val">${fmt(followers)}</div></div>
-    <div class="metric"><div class="metric-label">Views</div><div class="metric-val">${fmt(views)}</div></div>
-    <div class="metric"><div class="metric-label">Avg engagement</div><div class="metric-val">${eng}%</div></div>
-    <div class="metric"><div class="metric-label">Top channel</div><div class="metric-val" style="font-size:18px;">${top ? esc(top.platform) : "—"}</div></div>
+    <div class="kpi"><div class="kpi-top"><span class="kpi-label">Total audience</span></div><div class="kpi-val">${fmt(followers)}</div><div class="kpi-sub">combined followers</div></div>
+    <div class="kpi"><div class="kpi-top"><span class="kpi-label">Logged views</span></div><div class="kpi-val">${fmt(views)}</div><div class="kpi-sub">${DB.stats.length} snapshots</div></div>
+    <div class="kpi"><div class="kpi-top"><span class="kpi-label">Avg engagement</span></div><div class="kpi-val">${eng}%</div><div class="kpi-sub">across entries</div></div>
+    <div class="kpi"><div class="kpi-top"><span class="kpi-label">Top channel</span></div><div class="kpi-val" style="font-size:20px;">${top ? esc(top.platform) : "—"}</div><div class="kpi-sub">${top ? esc(top.handle) : "none"}</div></div>
   `;
 
   const maxF = Math.max(1, ...DB.accounts.map(a => +a.followers || 0));
@@ -796,19 +835,19 @@ function renderAnalytics() {
     ? DB.accounts.map(a => `
       <div class="bar-col">
         <div class="bar-v">${fmt(a.followers)}</div>
-        <div class="bar" style="height:${Math.max(8, Math.round((a.followers / maxF) * 140))}px;background:${a.color}"></div>
+        <div class="bar" style="height:${Math.max(8, Math.round((a.followers / maxF) * 145))}px;background:${a.color}"></div>
         <div class="bar-l">${esc(a.platform)}</div>
       </div>`).join("")
     : `<div class="empty" style="width:100%;">No accounts to chart.</div>`;
 
   const sel = $("trendAcctFilter");
   const prev = sel.value || "all";
-  sel.innerHTML = `<option value="all">All</option>` + DB.accounts.map(a => `<option value="${a.id}">${esc(a.platform)}</option>`).join("");
+  sel.innerHTML = `<option value="all">All channels</option>` + DB.accounts.map(a => `<option value="${a.id}">${esc(a.platform)}</option>`).join("");
   if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
   renderTrend(sel.value);
 
   const rows = [...DB.stats].sort((a, b) => new Date(b.date) - new Date(a.date));
-  $("statHistorySub").textContent = `${rows.length} entries`;
+  $("statHistorySub").textContent = `${rows.length} entr${rows.length === 1 ? "y" : "ies"}`;
   document.querySelector("#statTable tbody").innerHTML = rows.length
     ? rows.map(s => {
       const a = DB.accounts.find(x => x.id === s.accountId);
@@ -823,9 +862,9 @@ function renderTrend(filter) {
   const map = new Map();
   list.forEach(s => map.set(s.date, filter === "all" ? (map.get(s.date) || 0) + s.followers : s.followers));
   const pts = [...map.entries()].map(([date, val]) => ({ date, val }));
-  if (pts.length < 2) return wrap.innerHTML = `<div class="empty">Log 2+ dated snapshots to see growth.</div>`;
+  if (pts.length < 2) return wrap.innerHTML = `<div class="empty">Log 2+ dated snapshots to view growth.</div>`;
 
-  const w = 440, h = 180, pL = 38, pR = 12, pT = 14, pB = 24;
+  const w = 440, h = 190, pL = 40, pR = 14, pT = 16, pB = 26;
   const min = Math.min(...pts.map(p => p.val)), max = Math.max(...pts.map(p => p.val)), span = Math.max(1, max - min);
   const coords = pts.map((p, i) => ({
     x: pL + (i / (pts.length - 1)) * (w - pL - pR),
@@ -833,13 +872,24 @@ function renderTrend(filter) {
     ...p
   }));
   const d = coords.map((c, i) => `${i ? "L" : "M"}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+  const area = `${d} L${coords[coords.length - 1].x.toFixed(1)},${h - pB} L${coords[0].x.toFixed(1)},${h - pB} Z`;
+  const acct = DB.accounts.find(a => a.id === filter);
+  const stroke = acct ? acct.color : "var(--accent)";
+
   wrap.innerHTML = `
     <svg class="trend-svg" viewBox="0 0 ${w} ${h}">
+      <defs>
+        <linearGradient id="tg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${stroke}" stop-opacity="0.18"/>
+          <stop offset="100%" stop-color="${stroke}" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
       <line x1="${pL}" y1="${h - pB}" x2="${w - pR}" y2="${h - pB}" stroke="var(--border)"/>
       <text x="${pL - 6}" y="${pT + 4}" text-anchor="end" font-size="10" fill="var(--ink-3)">${fmt(max)}</text>
       <text x="${pL - 6}" y="${h - pB}" text-anchor="end" font-size="10" fill="var(--ink-3)">${fmt(min)}</text>
-      <path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      ${coords.map(c => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"><title>${esc(c.date)}: ${fmt(c.val)}</title></circle>`).join("")}
+      <path d="${area}" fill="url(#tg)"/>
+      <path d="${d}" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      ${coords.map(c => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="var(--surface)" stroke="${stroke}" stroke-width="2"><title>${esc(c.date)}: ${fmt(c.val)}</title></circle>`).join("")}
     </svg>`;
 }
 
@@ -896,13 +946,13 @@ function renderSettings() {
   $("toggleKeyVisBtn").textContent = "Show";
   $("zKey").placeholder = getKey() ? "Key saved (paste to replace)" : "Paste your Zernio API key";
   $("zRemember").checked = keyIsRemembered();
-  $("settingsKeyBadge").textContent = getKey() ? (keyIsRemembered() ? "Saved" : "Session only") : "Not set";
+  $("settingsKeyBadge").textContent = getKey() ? (keyIsRemembered() ? "Saved on device" : "Session only") : "Not set";
   $("connTestResult").hidden = true;
   $("apiBaseInput").value = getApiBase();
   $("storageSummary").textContent = `${DB.posts.length} posts · ${DB.accounts.length} channels`;
   $("snippetList").innerHTML = (DB.snippets || []).length
-    ? `<div class="list">` + DB.snippets.map(sn => `
-      <div class="kv-row">
+    ? `<div class="panel" style="margin:0;">` + DB.snippets.map(sn => `
+      <div class="kv-row" style="padding:10px 14px;">
         <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><b>${esc(sn.label)}</b> <span style="color:var(--ink-3);">· ${esc(sn.text)}</span></span>
         <button class="text-btn" data-act="deleteSnippet" data-arg="${sn.id}">Remove</button>
       </div>`).join("") + `</div>`
@@ -930,7 +980,7 @@ async function testZernio() {
   const box = $("connTestResult");
   box.hidden = false;
   box.className = "test-msg";
-  box.textContent = "Testing…";
+  box.textContent = "Testing connection…";
   const t0 = performance.now();
   try {
     const d = await zAccounts();

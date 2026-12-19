@@ -1,6 +1,6 @@
 # SoLink
 
-Minimal, static social publishing workspace for YouTube, Instagram, TikTok, X, LinkedIn, Facebook, Threads, and Pinterest powered by [Zernio](https://zernio.com).
+Clean, static social publishing studio for YouTube, Instagram, TikTok, X, LinkedIn, Facebook, Threads, and Pinterest powered by [Zernio](https://zernio.com).
 
 ## Deploy on GitHub Pages
 1. Push this folder to your repo root.

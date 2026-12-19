@@ -112,7 +112,7 @@ async function syncAccounts() {
       platform,
       handle: String(a.displayName || a.username || platform).slice(0, 100),
       followers: +(a.followersCount || a.followers || (old && old.followers) || 0),
-      color: PLATFORM_COLORS[platform] || "#555555"
+      color: PLATFORM_COLORS[platform] || "#0F766E"
     };
   });
   DB.isDemo = false;

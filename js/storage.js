@@ -32,7 +32,7 @@ function cleanDB(raw) {
     db.accounts.push({
       id: a.id, zid: s(a.zid, 80), zplatform: s(a.zplatform, 30).replace(/[^a-z0-9]/gi, "").toLowerCase(),
       profileId: s(a.profileId, 80), platform, handle: s(a.handle, 100), followers: +a.followers || 0,
-      color: SAFE_COLOR.test(a.color || "") ? a.color : (PLATFORM_COLORS[platform] || "#555555")
+      color: SAFE_COLOR.test(a.color || "") ? a.color : (PLATFORM_COLORS[platform] || "#0F766E")
     });
   });
 
@@ -100,8 +100,8 @@ function buildSampleWorkspace() {
     isDemo: true,
     notes: "Posting cadence: Tue/Thu at 10am.",
     snippets: [
-      { id: "sn1", label: "CTA", text: "\n\nNew videos every Tuesday — subscribe below." },
-      { id: "sn2", label: "Tags", text: "\n\n#creator #studio #video" }
+      { id: "sn1", label: "Creator CTA", text: "\n\nNew videos every Tuesday — subscribe below." },
+      { id: "sn2", label: "Video Tags", text: "\n\n#creator #studio #video" }
     ],
     accounts: [
       { id: "demo_yt", zid: "demo_yt", zplatform: "youtube", profileId: "demo", platform: "YouTube", handle: "@StudioCraft", followers: 24800, color: PLATFORM_COLORS.YouTube },
