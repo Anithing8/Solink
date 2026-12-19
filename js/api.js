@@ -1,4 +1,4 @@
-// api.js — talks to the Zernio API (https://docs.zernio.com) with your key.
+// api.js — Zernio API client (https://docs.zernio.com)
 
 class ZError extends Error {
   constructor(msg, code) {
@@ -10,10 +10,12 @@ class ZError extends Error {
 async function zfetch(path, opts = {}) {
   const key = getKey();
   if (!key) throw new ZError("Add your Zernio API key in Settings first.", "nokey");
-  const base = typeof getApiBase === "function" ? getApiBase() : String(window.SOLINK_API_BASE || "https://zernio.com/api/v1").replace(/\/+$/, "");
+
+  const base = getApiBase();
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 30000);
   let res;
+
   try {
     res = await fetch(base + path, {
       method: opts.method || "GET",
@@ -29,23 +31,22 @@ async function zfetch(path, opts = {}) {
   } catch (e) {
     throw new ZError(
       e.name === "AbortError"
-        ? "Zernio took too long to answer. Try again."
-        : "Couldn't reach Zernio. If your connection is fine, your browser may be blocking direct calls (CORS). Deploy proxy/worker.js and set its URL in Settings.",
+        ? "Request timed out. Try again."
+        : "Couldn't reach Zernio. If your network is fine, configure proxy/worker.js in Settings.",
       "network"
     );
   } finally {
     clearTimeout(timer);
   }
 
-  let data = {};
-  try { data = await res.json(); } catch (e) {}
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const map = {
-      401: "Zernio rejected the key. Check it in Settings.",
+    const fallback = {
+      401: "Invalid API key. Check it in Settings.",
       403: "Your Zernio plan or key permissions don't allow this.",
-      429: "Too many requests. Wait a minute and retry."
-    };
-    throw new ZError(String(data.error || data.message || map[res.status] || "Zernio error (HTTP " + res.status + ")").slice(0, 300), res.status);
+      429: "Rate limit hit. Wait a moment and retry."
+    }[res.status] || `Zernio error (HTTP ${res.status})`;
+    throw new ZError(String(data.error || data.message || fallback).slice(0, 300), res.status);
   }
   return data;
 }
@@ -68,12 +69,11 @@ async function zProfileId() {
 async function zConnectUrl(platform) {
   const profileId = await zProfileId();
   const back = location.origin + location.pathname + "?connected=" + platform;
-  const d = await zfetch("/connect/" + encodeURIComponent(platform) + "?profileId=" + encodeURIComponent(profileId) + "&redirect_url=" + encodeURIComponent(back));
-  if (!/^https:\/\//i.test(d.authUrl || "")) throw new ZError("Zernio didn't return a valid sign-in link.", "bad");
+  const d = await zfetch(`/connect/${encodeURIComponent(platform)}?profileId=${encodeURIComponent(profileId)}&redirect_url=${encodeURIComponent(back)}`);
+  if (!/^https:\/\//i.test(d.authUrl || "")) throw new ZError("Invalid OAuth URL returned.", "bad");
   return d.authUrl;
 }
 
-// Presigned upload: Zernio gives a one-time URL, the browser PUTs the file straight to it.
 async function zUploadVideo(file, onProgress) {
   const type = file.type || "video/mp4";
   const p = await zfetch("/media/presign", {
@@ -81,7 +81,7 @@ async function zUploadVideo(file, onProgress) {
     body: { filename: file.name.slice(0, 120), contentType: type }
   });
   if (!/^https:\/\//i.test(p.uploadUrl || "") || !/^https:\/\//i.test(p.publicUrl || "")) {
-    throw new ZError("Zernio returned an unexpected upload link.", "bad");
+    throw new ZError("Unexpected upload URL returned.", "bad");
   }
   await new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
@@ -90,14 +90,13 @@ async function zUploadVideo(file, onProgress) {
     x.upload.onprogress = e => {
       if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
     };
-    x.onload = () => (x.status < 300 ? resolve() : reject(new ZError("Video upload failed (HTTP " + x.status + ").", "upload")));
-    x.onerror = () => reject(new ZError("Video upload was blocked or interrupted. Try again, or paste a public video URL instead.", "upload"));
+    x.onload = () => (x.status < 300 ? resolve() : reject(new ZError(`Upload failed (HTTP ${x.status}).`, "upload")));
+    x.onerror = () => reject(new ZError("Upload interrupted. Try again or paste a public video URL.", "upload"));
     x.send(file);
   });
   return p.publicUrl;
 }
 
-// Pull connected accounts from Zernio into the local cache.
 async function syncAccounts() {
   const d = await zAccounts();
   const list = (d.accounts || []).filter(a => a && a._id && a.isActive !== false);
@@ -113,7 +112,7 @@ async function syncAccounts() {
       platform,
       handle: String(a.displayName || a.username || platform).slice(0, 100),
       followers: +(a.followersCount || a.followers || (old && old.followers) || 0),
-      color: PLATFORM_COLORS[platform] || "#6366F1"
+      color: PLATFORM_COLORS[platform] || "#555555"
     };
   });
   DB.isDemo = false;
