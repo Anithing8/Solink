@@ -22,22 +22,21 @@ const PLATFORM_LABELS = {
 const CONNECTABLE = ["youtube", "instagram", "tiktok", "twitter", "linkedin", "facebook", "threads", "pinterest"];
 const PLATFORM_LIMITS = { YouTube: 5000, Instagram: 2200, X: 280, TikTok: 2200, LinkedIn: 3000, Facebook: 63000, Threads: 500, Pinterest: 500, Bluesky: 300 };
 const PLATFORM_COLORS = {
-  YouTube: "#C4302B",
-  Instagram: "#C13584",
-  X: "#181A2A",
+  YouTube: "#DC2626",
+  Instagram: "#DB2777",
+  X: "#18181B",
   TikTok: "#0D9488",
-  LinkedIn: "#0A66C2",
-  Facebook: "#1877F2",
+  LinkedIn: "#0284C7",
+  Facebook: "#2563EB",
   Threads: "#3F3F46",
-  Pinterest: "#BD081C",
-  Bluesky: "#0A7AFF"
+  Pinterest: "#E11D48",
+  Bluesky: "#0EA5E9"
 };
 
 function cuid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 const SAFE_ID = /^[\w.-]{1,64}$/;
 const SAFE_COLOR = /^#[0-9a-fA-F]{3,8}$/;
 
-// Keeps only the fields we expect, with the right types. Used for stored data and imports.
 function cleanDB(raw) {
   const s = (v, n = 5000) => String(v == null ? "" : v).slice(0, n);
   const db = {
@@ -61,7 +60,7 @@ function cleanDB(raw) {
       platform,
       handle: s(a.handle, 100),
       followers: +a.followers || 0,
-      color: SAFE_COLOR.test(a.color || "") ? a.color : (PLATFORM_COLORS[platform] || "#6B7280")
+      color: SAFE_COLOR.test(a.color || "") ? a.color : (PLATFORM_COLORS[platform] || "#6366F1")
     });
   });
 
@@ -124,10 +123,8 @@ function persist() {
   try { localStorage.setItem(DB_KEY, JSON.stringify(DB)); } catch (e) {}
 }
 
-// Old versions stored third-party platform keys in this browser. Remove them.
 try { localStorage.removeItem("solink_keys_v1"); localStorage.removeItem("solink_data_v1"); } catch (e) {}
 
-// Zernio key: this tab only by default; on this device only if "remember" is ticked.
 function getKey() { try { return sessionStorage.getItem(ZKEY) || localStorage.getItem(ZKEY) || ""; } catch (e) { return ""; } }
 function keyIsRemembered() { try { return !!localStorage.getItem(ZKEY); } catch (e) { return false; } }
 function setKey(key, remember) {
@@ -151,7 +148,6 @@ function setThemePref(theme) {
   document.documentElement.setAttribute("data-theme", theme);
 }
 
-// Optional sample workspace data so users can explore the full studio UI immediately.
 function buildSampleWorkspace() {
   const now = Date.now();
   const day = 86400000;

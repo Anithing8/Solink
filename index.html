@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="SoLink: connect your social accounts and publish video to YouTube, Instagram, TikTok, X and more from one command center.">
-<meta name="theme-color" content="#0F121D">
+<meta name="theme-color" content="#09090B">
 <title>SoLink — Social Command Center</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -18,10 +18,9 @@
     <div class="sidebar-top">
       <div class="brand" data-act="go" data-arg="dashboard" role="button" tabindex="0" aria-label="SoLink Home">
         <span class="brand-mark" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-            <rect x="2" y="2" width="20" height="20" rx="6" fill="currentColor" fill-opacity="0.16"/>
-            <path d="M8.5 14.5L15.5 7.5M15.5 7.5H10M15.5 7.5V13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="8" cy="16" r="2.2" fill="currentColor"/>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M8.5 14.5L15.5 7.5M15.5 7.5H10M15.5 7.5V13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="8" cy="16" r="2.4" fill="currentColor"/>
           </svg>
         </span>
         <span class="brand-text">So<span>Link</span></span>
@@ -94,7 +93,7 @@
           <span class="pulse-dot"></span>
           <span id="zStatusText">Zernio: no key</span>
         </div>
-        <button class="icon-btn theme-btn" data-act="toggleTheme" id="themeToggleBtn" title="Switch theme" aria-label="Switch color theme">
+        <button class="icon-btn" data-act="toggleTheme" id="themeToggleBtn" title="Switch theme" aria-label="Switch color theme">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
@@ -102,503 +101,526 @@
     </div>
   </aside>
 
-  <!-- MOBILE TOPBAR -->
-  <header class="mobile-header">
-    <div class="brand-mini" data-act="go" data-arg="dashboard" role="button" tabindex="0">
-      <span class="brand-mark-mini" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-          <rect x="2" y="2" width="20" height="20" rx="6" fill="currentColor" fill-opacity="0.16"/>
-          <path d="M8.5 14.5L15.5 7.5M15.5 7.5H10M15.5 7.5V13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </span>
-      <span>So<b>Link</b></span>
-    </div>
-    <div class="mobile-header-actions">
-      <span id="zStatusMobile" class="status-dot-pill missing" data-act="go" data-arg="settings" role="button" tabindex="0" title="Zernio status">API</span>
-      <button class="icon-btn" data-act="toggleTheme" aria-label="Switch color theme">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <!-- MAIN WRAP -->
+  <div class="main-wrap">
+    <!-- DESKTOP COMMAND BAR -->
+    <div class="cmd-bar">
+      <button type="button" class="cmd-trigger" data-act="openCmd">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>Quick jump or run action…</span>
+        <kbd>⌘K</kbd>
       </button>
-      <button class="btn accent small" data-act="newPost">+ Post</button>
+      <div class="cmd-bar-right">
+        <button class="btn secondary small" data-act="syncNow">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M23 4v6h-6M1 20v-6h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Sync</span>
+        </button>
+      </div>
     </div>
-  </header>
 
-  <!-- MAIN CONTENT -->
-  <main class="main">
-
-    <!-- DASHBOARD -->
-    <section class="view active" id="view-dashboard">
-      <div class="topbar">
-        <div>
-          <div class="eyebrow">Command Center</div>
-          <h1>Dashboard</h1>
-          <p>Everything across your connected social channels, in one place.</p>
-        </div>
-        <div class="topbar-actions">
-          <button class="btn secondary" data-act="syncNow">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M23 4v6h-6M1 20v-6h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>Sync accounts</span>
-          </button>
-          <button class="btn accent" data-act="newPost">+ New post</button>
-        </div>
+    <!-- MOBILE TOPBAR -->
+    <header class="mobile-header">
+      <div class="brand-mini" data-act="go" data-arg="dashboard" role="button" tabindex="0">
+        <span class="brand-mark-mini" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M8.5 14.5L15.5 7.5M15.5 7.5H10M15.5 7.5V13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span>So<b>Link</b></span>
       </div>
-
-      <div id="demoBanner" class="demo-banner" hidden>
-        <div class="demo-banner-info">
-          <span class="pill-tag">Preview Mode</span>
-          <span>Sample workspace data is loaded so you can explore SoLink. Publishing requires a real Zernio key &amp; accounts.</span>
-        </div>
-        <button class="btn secondary small" data-act="clearDemoData">Clear sample data</button>
+      <div class="mobile-header-actions">
+        <span id="zStatusMobile" class="status-dot-pill missing" data-act="go" data-arg="settings" role="button" tabindex="0" title="Zernio status">API</span>
+        <button class="icon-btn" data-act="toggleTheme" aria-label="Switch color theme">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="btn accent small" data-act="newPost">+ Post</button>
       </div>
+    </header>
 
-      <div id="onboardingCard" class="onboarding-card" hidden></div>
+    <!-- MAIN CONTENT -->
+    <main class="main">
 
-      <div class="stat-row" id="statRow"></div>
-
-      <div class="dash-grid">
-        <div class="panel">
-          <div class="panel-head">
-            <div>
-              <h2>Upcoming queue</h2>
-              <span class="sub" id="upcomingCount"></span>
-            </div>
-            <button class="btn ghost small" data-act="go" data-arg="calendar">Open calendar →</button>
-          </div>
-          <div class="panel-body" id="upcomingList"></div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-head">
-            <div>
-              <h2>Connected channels</h2>
-              <span class="sub" id="dashAcctSub"></span>
-            </div>
-            <button class="btn ghost small" data-act="go" data-arg="accounts">Manage →</button>
-          </div>
-          <div class="panel-body" id="dashAccounts"></div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
+      <!-- DASHBOARD -->
+      <section class="view active" id="view-dashboard">
+        <div class="topbar">
           <div>
-            <h2>Recently published</h2>
-            <span class="sub">Latest deliveries across platforms</span>
+            <div class="eyebrow" id="dashGreeting">Command Center</div>
+            <h1>Dashboard</h1>
+            <p>Monitor your connected channels, upcoming drops, and publishing velocity.</p>
           </div>
-          <button class="btn ghost small" data-act="go" data-arg="drafts">View all →</button>
+          <div class="topbar-actions">
+            <button class="btn secondary" data-act="syncNow">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M23 4v6h-6M1 20v-6h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Sync accounts</span>
+            </button>
+            <button class="btn accent" data-act="newPost">+ New post</button>
+          </div>
         </div>
-        <div class="panel-body" id="recentPosts"></div>
-      </div>
-    </section>
 
-    <!-- COMPOSE -->
-    <section class="view" id="view-compose">
-      <div class="topbar">
-        <div>
-          <div class="eyebrow">Publishing Studio</div>
-          <h1 id="composeHeading">Compose</h1>
-          <p>Craft your video or update once, preview per platform, and publish or schedule.</p>
+        <div id="demoBanner" class="demo-banner" hidden>
+          <div class="demo-banner-info">
+            <span class="pill-tag">Preview Mode</span>
+            <span>Sample workspace data is loaded so you can explore SoLink. Publishing requires a real Zernio key &amp; accounts.</span>
+          </div>
+          <button class="btn secondary small" data-act="clearDemoData">Clear sample data</button>
         </div>
-        <div class="topbar-actions">
-          <button class="btn secondary small" id="cancelEditBtn" data-act="cancelEdit" hidden>Cancel edit</button>
-          <button class="btn ghost small" data-act="clearCompose">Clear form</button>
-        </div>
-      </div>
 
-      <div class="compose-layout">
-        <div class="panel compose-editor">
-          <div class="panel-body">
-            <div class="field">
-              <div class="field-head">
-                <label>Post to channels</label>
-                <div class="inline-links" id="composeSelectTools" hidden>
-                  <button type="button" class="link-btn" data-act="selectAllAccounts">Select all</button>
-                  <button type="button" class="link-btn" data-act="clearAllAccounts">Clear</button>
-                </div>
+        <div id="onboardingCard" class="onboarding-card" hidden></div>
+
+        <div class="stat-row" id="statRow"></div>
+
+        <div class="dash-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Upcoming queue</h2>
+                <span class="sub" id="upcomingCount"></span>
               </div>
-              <div class="platform-grid" id="composeAccounts"></div>
+              <button class="btn ghost small" data-act="go" data-arg="calendar">Open calendar →</button>
             </div>
+            <div class="panel-body" id="upcomingList"></div>
+          </div>
 
-            <div class="field">
-              <label>Media attachment</label>
-              <div class="drop" id="drop" tabindex="0" role="button" data-act="pickVideo" aria-label="Choose or drop a video file">
-                <div class="drop-icon" aria-hidden="true">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </div>
-                <div class="drop-main" id="dropText">Drop a video here or click to browse</div>
-                <div class="drop-sub" id="dropSub">MP4, MOV, WebM up to 4 GB · Uploaded directly via Zernio presigned URL</div>
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Connected channels</h2>
+                <span class="sub" id="dashAcctSub"></span>
               </div>
-              <div id="chosenFileBar" class="chosen-file-bar" hidden>
-                <span id="chosenFileInfo"></span>
-                <button type="button" class="btn ghost small" data-act="removeVideo">Remove</button>
-              </div>
-              <input type="file" id="videoFile" accept="video/*" hidden>
-              <div id="uploadProgressWrap" class="upload-progress-wrap" hidden>
-                <div class="upload-progress-head">
-                  <span id="uploadProgressLabel">Uploading video…</span>
-                  <span id="uploadProgressPct">0%</span>
-                </div>
-                <progress id="uploadBar" value="0" max="100"></progress>
-              </div>
-
-              <div class="hint" style="margin-top:10px;">Or paste a public <code>https://</code> image or video URL:</div>
-              <div class="input-with-icon">
-                <input type="url" id="mediaUrl" placeholder="https://example.com/clip.mp4" autocomplete="off">
-              </div>
+              <button class="btn ghost small" data-act="go" data-arg="accounts">Manage →</button>
             </div>
+            <div class="panel-body" id="dashAccounts"></div>
+          </div>
+        </div>
 
-            <div class="two-fields" id="ytFieldsWrap">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Recently published</h2>
+              <span class="sub">Latest deliveries across platforms</span>
+            </div>
+            <button class="btn ghost small" data-act="go" data-arg="drafts">View all →</button>
+          </div>
+          <div class="panel-body" id="recentPosts"></div>
+        </div>
+      </section>
+
+      <!-- COMPOSE -->
+      <section class="view" id="view-compose">
+        <div class="topbar">
+          <div>
+            <div class="eyebrow">Publishing Studio</div>
+            <h1 id="composeHeading">Compose</h1>
+            <p>Craft your video or update once, preview per platform, and publish or schedule.</p>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn secondary small" id="cancelEditBtn" data-act="cancelEdit" hidden>Cancel edit</button>
+            <button class="btn ghost small" data-act="clearCompose">Clear form</button>
+          </div>
+        </div>
+
+        <div class="compose-layout">
+          <div class="panel compose-editor">
+            <div class="panel-body">
               <div class="field">
-                <label for="postTitle">Title <span class="badge-req" id="ytTitleReq">YouTube</span></label>
-                <input type="text" id="postTitle" maxlength="100" placeholder="Catchy video title (max 100 chars)" autocomplete="off">
+                <div class="field-head">
+                  <label>Post to channels</label>
+                  <div class="inline-links" id="composeSelectTools" hidden>
+                    <button type="button" class="link-btn" data-act="selectAllAccounts">Select all</button>
+                    <button type="button" class="link-btn" data-act="clearAllAccounts">Clear</button>
+                  </div>
+                </div>
+                <div class="platform-grid" id="composeAccounts"></div>
+              </div>
+
+              <div class="field">
+                <label>Media attachment</label>
+                <div class="drop" id="drop" tabindex="0" role="button" data-act="pickVideo" aria-label="Choose or drop a video file">
+                  <div class="drop-icon" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="drop-main" id="dropText">Drop a video here or click to browse</div>
+                  <div class="drop-sub" id="dropSub">MP4, MOV, WebM up to 4 GB · Uploaded directly via Zernio presigned URL</div>
+                </div>
+                <div id="chosenFileBar" class="chosen-file-bar" hidden>
+                  <span id="chosenFileInfo"></span>
+                  <button type="button" class="btn ghost small" data-act="removeVideo">Remove</button>
+                </div>
+                <input type="file" id="videoFile" accept="video/*" hidden>
+                <div id="uploadProgressWrap" class="upload-progress-wrap" hidden>
+                  <div class="upload-progress-head">
+                    <span id="uploadProgressLabel">Uploading video…</span>
+                    <span id="uploadProgressPct">0%</span>
+                  </div>
+                  <progress id="uploadBar" value="0" max="100"></progress>
+                </div>
+
+                <div class="hint" style="margin-top:10px;">Or paste a public <code>https://</code> image or video URL:</div>
+                <div class="input-with-icon">
+                  <input type="url" id="mediaUrl" placeholder="https://example.com/clip.mp4" autocomplete="off">
+                </div>
+              </div>
+
+              <div class="two-fields" id="ytFieldsWrap">
+                <div class="field">
+                  <label for="postTitle">Title <span class="badge-req" id="ytTitleReq">YouTube</span></label>
+                  <input type="text" id="postTitle" maxlength="100" placeholder="Catchy video title (max 100 chars)" autocomplete="off">
+                </div>
+                <div class="field">
+                  <label for="visibility">YouTube visibility</label>
+                  <select id="visibility">
+                    <option value="public">Public</option>
+                    <option value="unlisted">Unlisted</option>
+                    <option value="private">Private</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="caption">Caption &amp; description</label>
+                  <div class="snippet-bar" id="snippetBar"></div>
+                </div>
+                <textarea id="caption" placeholder="Write a compelling hook, story, and call to action…"></textarea>
+                <div class="caption-footer">
+                  <div class="char-meter-wrap">
+                    <div class="char-meter"><div class="char-meter-fill" id="charMeterFill"></div></div>
+                    <span class="charcount" id="charcount">0 characters</span>
+                  </div>
+                  <span class="hashtag-count" id="hashtagCount">0 hashtags</span>
+                </div>
+                <div class="account-limits" id="limitWarnings"></div>
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="scheduleTime">Schedule for (optional)</label>
+                  <div class="preset-chips">
+                    <button type="button" class="chip-btn" data-act="presetTime" data-arg="1h">+1 hr</button>
+                    <button type="button" class="chip-btn" data-act="presetTime" data-arg="tomorrow9">Tomorrow 9am</button>
+                    <button type="button" class="chip-btn" data-act="presetTime" data-arg="nextmon">Next Mon 10am</button>
+                    <button type="button" class="chip-btn" data-act="presetTime" data-arg="clear">Clear</button>
+                  </div>
+                </div>
+                <input type="datetime-local" id="scheduleTime">
+                <div class="hint">Scheduled posts are stored at Zernio and go out automatically even when this tab is closed.</div>
+              </div>
+
+              <div class="compose-actions">
+                <button class="btn secondary" data-act="saveDraft">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" stroke="currentColor" stroke-width="1.9"/><path d="M17 21v-8H7v8M7 3v5h8" stroke="currentColor" stroke-width="1.9"/></svg>
+                  <span id="saveDraftLabel">Save draft</span>
+                </button>
+                <button class="btn secondary" data-act="scheduleForLater">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.9"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+                  <span>Schedule</span>
+                </button>
+                <button class="btn accent" data-act="publishNow">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>Publish now</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel compose-preview-panel">
+            <div class="panel-head">
+              <div>
+                <h2>Live preview</h2>
+                <span class="sub">Real-time platform mockup</span>
+              </div>
+              <div class="segmented" id="previewFrameGroup">
+                <button type="button" class="seg-btn active" data-act="setPreviewFrame" data-arg="card">Card</button>
+                <button type="button" class="seg-btn" data-act="setPreviewFrame" data-arg="phone">Mobile</button>
+              </div>
+              <div class="preview-controls">
+                <div class="preview-tabs" id="previewTabs"></div>
+              </div>
+            </div>
+            <div class="panel-body" id="composePreview">
+              <div class="empty">Your live platform preview appears here as you select channels or type.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CALENDAR -->
+      <section class="view" id="view-calendar">
+        <div class="topbar">
+          <div>
+            <div class="eyebrow">Content Schedule</div>
+            <h1>Calendar</h1>
+            <p>Visualize your upcoming queue and published drops by day. Click any date to schedule.</p>
+          </div>
+          <div class="topbar-actions">
+            <div class="segmented" id="calFilterGroup">
+              <button class="seg-btn active" data-act="setCalFilter" data-arg="all">All</button>
+              <button class="seg-btn" data-act="setCalFilter" data-arg="scheduled">Scheduled</button>
+              <button class="seg-btn" data-act="setCalFilter" data-arg="published">Published</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-body">
+            <div class="cal-head">
+              <h2 id="calMonthLabel"></h2>
+              <div class="cal-nav">
+                <button class="btn secondary small" data-act="calShift" data-arg="-1">← Prev</button>
+                <button class="btn secondary small" data-act="calShift" data-arg="0">Today</button>
+                <button class="btn secondary small" data-act="calShift" data-arg="1">Next →</button>
+              </div>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DRAFTS / QUEUE -->
+      <section class="view" id="view-drafts">
+        <div class="topbar">
+          <div>
+            <div class="eyebrow">Content Pipeline</div>
+            <h1>Drafts &amp; Queue</h1>
+            <p>Edit drafts, review scheduled releases, and inspect delivery status.</p>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn accent" data-act="newPost">+ New post</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <input type="text" id="queueSearch" placeholder="Search captions, titles, or platforms…" autocomplete="off">
+          </div>
+          <div class="segmented" id="queueTabGroup">
+            <button class="seg-btn active" data-act="setQueueTab" data-arg="all">All</button>
+            <button class="seg-btn" data-act="setQueueTab" data-arg="draft">Drafts</button>
+            <button class="seg-btn" data-act="setQueueTab" data-arg="scheduled">Scheduled</button>
+            <button class="seg-btn" data-act="setQueueTab" data-arg="published">Published</button>
+          </div>
+        </div>
+
+        <div id="queueSections">
+          <div class="panel" id="secDrafts"><div class="panel-head"><h2>Drafts</h2><span class="sub" id="draftsCount"></span></div><div class="panel-body" id="draftsList"></div></div>
+          <div class="panel" id="secScheduled"><div class="panel-head"><h2>Scheduled</h2><span class="sub" id="scheduledCount"></span></div><div class="panel-body" id="scheduledList"></div></div>
+          <div class="panel" id="secPublished"><div class="panel-head"><h2>Published</h2><span class="sub" id="publishedCount"></span></div><div class="panel-body" id="publishedList"></div></div>
+        </div>
+      </section>
+
+      <!-- ACCOUNTS -->
+      <section class="view" id="view-accounts">
+        <div class="topbar">
+          <div>
+            <div class="eyebrow">Social Channels</div>
+            <h1>Accounts</h1>
+            <p>Connect channels via Zernio OAuth, then publish to them together from Compose.</p>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn secondary" data-act="syncNow">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M23 4v6h-6M1 20v-6h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Refresh from Zernio</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Connect a platform</h2>
+              <span class="sub">Direct OAuth sign-in — SoLink never sees your social passwords</span>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="connect-grid" id="connectGrid"></div>
+            <div class="hint" style="margin-top:12px;">Tip: Instagram publishing requires a Business or Creator account linked to a Facebook Page.</div>
+          </div>
+        </div>
+
+        <div class="section-title-row">
+          <h2>Connected accounts</h2>
+          <span class="sub" id="acctTotalSub"></span>
+        </div>
+        <div class="acct-grid" id="acctGrid"></div>
+      </section>
+
+      <!-- ANALYTICS -->
+      <section class="view" id="view-analytics">
+        <div class="topbar">
+          <div>
+            <div class="eyebrow">Growth &amp; Metrics</div>
+            <h1>Analytics</h1>
+            <p>Log follower snapshots, views, and engagement rates to visualize channel momentum.</p>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn secondary" data-act="exportStatsCsv">Export CSV</button>
+            <button class="btn accent" data-act="openStatModal">+ Log stats</button>
+          </div>
+        </div>
+
+        <div class="stat-row" id="analyticsKpiRow"></div>
+
+        <div class="dash-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Followers by channel</h2>
+                <span class="sub">Current audience distribution</span>
+              </div>
+            </div>
+            <div class="panel-body"><div class="chart-wrap" id="followerChart"></div></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Growth timeline</h2>
+                <span class="sub">Logged follower snapshots over time</span>
+              </div>
+              <select id="trendAcctFilter" class="compact-select" aria-label="Filter timeline by account"></select>
+            </div>
+            <div class="panel-body"><div class="trend-wrap" id="trendChart"></div></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Snapshot history</h2>
+              <span class="sub" id="statHistorySub"></span>
+            </div>
+          </div>
+          <div class="panel-body table-scroll">
+            <table id="statTable">
+              <thead>
+                <tr><th>Date</th><th>Account</th><th>Followers</th><th>Views</th><th>Engagement</th><th></th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="view" id="view-settings">
+        <div class="topbar">
+          <div>
+            <div class="eyebrow">Configuration &amp; Data</div>
+            <h1>Settings</h1>
+            <p>Manage your Zernio API key, CORS proxy URL, reusable snippets, and local backups.</p>
+          </div>
+        </div>
+
+        <div class="notice">
+          <b>How SoLink connects.</b> SoLink uses <a href="https://zernio.com" target="_blank" rel="noopener noreferrer">Zernio</a> to link channels and schedule video posts. Create a Zernio account (first 2 connected accounts are free), generate an API key with read &amp; write access, and paste it below. Your key stays in this browser and is sent only to Zernio.
+        </div>
+
+        <div class="settings-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Zernio API key</h2>
+                <span class="sub" id="settingsKeyBadge"></span>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="field">
+                <label for="zKey">API key</label>
+                <div class="key-field">
+                  <input type="password" id="zKey" autocomplete="off" spellcheck="false" placeholder="Paste your Zernio API key">
+                  <button type="button" class="btn secondary small" data-act="toggleKeyVis" id="toggleKeyVisBtn">Show</button>
+                </div>
+              </div>
+              <label class="check">
+                <input type="checkbox" id="zRemember">
+                <span>Remember on this device (otherwise forgotten when you close this tab)</span>
+              </label>
+              <div class="topbar-actions" style="margin-top:16px;">
+                <button class="btn accent small" data-act="saveZernioKey">Save key</button>
+                <button class="btn secondary small" data-act="testZernio">Test connection</button>
+                <button class="btn danger small" data-act="clearZernioKey">Remove key</button>
+              </div>
+              <div id="connTestResult" class="conn-test-box" hidden></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>API endpoint / CORS proxy</h2>
+                <span class="sub">Optional Cloudflare Worker override</span>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="field">
+                <label for="apiBaseInput">Base URL</label>
+                <input type="url" id="apiBaseInput" placeholder="https://zernio.com/api/v1" autocomplete="off" spellcheck="false">
+                <div class="hint">Leave default unless your browser blocks direct Zernio calls (CORS). Deploy <code>proxy/worker.js</code> and paste your worker URL here.</div>
+              </div>
+              <div class="topbar-actions">
+                <button class="btn secondary small" data-act="saveApiBase">Save endpoint</button>
+                <button class="btn ghost small" data-act="resetApiBase">Reset default</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Caption snippets</h2>
+                <span class="sub">One-click hashtag sets or CTAs in Compose</span>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="field">
+                <label for="snippetLabel">Snippet name</label>
+                <input type="text" id="snippetLabel" maxlength="30" placeholder="e.g. YouTube CTA, Reel Hashtags">
               </div>
               <div class="field">
-                <label for="visibility">YouTube visibility</label>
-                <select id="visibility">
-                  <option value="public">Public</option>
-                  <option value="unlisted">Unlisted</option>
-                  <option value="private">Private</option>
-                </select>
+                <label for="snippetBody">Text to insert</label>
+                <textarea id="snippetBody" class="short-ta" placeholder="Subscribe for weekly deep dives! #creator #studio"></textarea>
+              </div>
+              <button class="btn secondary small" data-act="addSnippet">+ Add snippet</button>
+              <div id="snippetList" class="snippet-manage-list"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Backup, restore &amp; workspace</h2>
+                <span class="sub" id="storageSummary"></span>
               </div>
             </div>
-
-            <div class="field">
-              <div class="field-head">
-                <label for="caption">Caption &amp; description</label>
-                <div class="snippet-bar" id="snippetBar"></div>
+            <div class="panel-body">
+              <p class="hint" style="margin-top:0;margin-bottom:14px;">Posts, accounts cache, snippets, and stats live in this browser's localStorage. Your Zernio API key is stored separately and is <b>not</b> included in JSON exports.</p>
+              <div class="topbar-actions" style="justify-content:flex-start;">
+                <button class="btn secondary" data-act="exportData">Export backup (.json)</button>
+                <label class="btn secondary" style="cursor:pointer;">Import backup<input type="file" id="importFile" accept="application/json" hidden></label>
               </div>
-              <textarea id="caption" placeholder="Write a compelling hook, story, and call to action…"></textarea>
-              <div class="caption-footer">
-                <div class="char-meter-wrap">
-                  <div class="char-meter"><div class="char-meter-fill" id="charMeterFill"></div></div>
-                  <span class="charcount" id="charcount">0 characters</span>
-                </div>
-                <span class="hashtag-count" id="hashtagCount">0 hashtags</span>
+              <div class="divider"></div>
+              <div class="topbar-actions" style="justify-content:flex-start;">
+                <button class="btn secondary small" data-act="loadDemoData">Load sample data</button>
+                <button class="btn danger small" data-act="resetAll">Reset all data</button>
               </div>
-              <div class="account-limits" id="limitWarnings"></div>
-            </div>
-
-            <div class="field">
-              <div class="field-head">
-                <label for="scheduleTime">Schedule for (optional)</label>
-                <div class="preset-chips">
-                  <button type="button" class="chip-btn" data-act="presetTime" data-arg="1h">+1 hr</button>
-                  <button type="button" class="chip-btn" data-act="presetTime" data-arg="tomorrow9">Tomorrow 9am</button>
-                  <button type="button" class="chip-btn" data-act="presetTime" data-arg="nextmon">Next Mon 10am</button>
-                  <button type="button" class="chip-btn" data-act="presetTime" data-arg="clear">Clear</button>
-                </div>
-              </div>
-              <input type="datetime-local" id="scheduleTime">
-              <div class="hint">Scheduled posts are stored at Zernio and go out automatically even when this tab is closed.</div>
-            </div>
-
-            <div class="compose-actions">
-              <button class="btn secondary" data-act="saveDraft">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" stroke="currentColor" stroke-width="1.9"/><path d="M17 21v-8H7v8M7 3v5h8" stroke="currentColor" stroke-width="1.9"/></svg>
-                <span id="saveDraftLabel">Save draft</span>
-              </button>
-              <button class="btn secondary" data-act="scheduleForLater">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.9"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
-                <span>Schedule</span>
-              </button>
-              <button class="btn accent" data-act="publishNow">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span>Publish now</span>
-              </button>
             </div>
           </div>
-        </div>
-
-        <div class="panel compose-preview-panel">
-          <div class="panel-head">
-            <div>
-              <h2>Live preview</h2>
-              <span class="sub">Platform appearance mockup</span>
-            </div>
-            <div class="preview-tabs" id="previewTabs"></div>
-          </div>
-          <div class="panel-body" id="composePreview">
-            <div class="empty">Your live platform preview appears here as you select channels or type.</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- CALENDAR -->
-    <section class="view" id="view-calendar">
-      <div class="topbar">
-        <div>
-          <div class="eyebrow">Content Schedule</div>
-          <h1>Calendar</h1>
-          <p>Visualize your upcoming queue and published drops by day. Click any date to schedule.</p>
-        </div>
-        <div class="topbar-actions">
-          <div class="segmented" id="calFilterGroup">
-            <button class="seg-btn active" data-act="setCalFilter" data-arg="all">All</button>
-            <button class="seg-btn" data-act="setCalFilter" data-arg="scheduled">Scheduled</button>
-            <button class="seg-btn" data-act="setCalFilter" data-arg="published">Published</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-body">
-          <div class="cal-head">
-            <h2 id="calMonthLabel"></h2>
-            <div class="cal-nav">
-              <button class="btn secondary small" data-act="calShift" data-arg="-1">← Prev</button>
-              <button class="btn secondary small" data-act="calShift" data-arg="0">Today</button>
-              <button class="btn secondary small" data-act="calShift" data-arg="1">Next →</button>
-            </div>
-          </div>
-          <div class="cal-grid" id="calGrid"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- DRAFTS / QUEUE -->
-    <section class="view" id="view-drafts">
-      <div class="topbar">
-        <div>
-          <div class="eyebrow">Content Pipeline</div>
-          <h1>Drafts &amp; Queue</h1>
-          <p>Edit drafts, review scheduled releases, and inspect delivery status.</p>
-        </div>
-        <div class="topbar-actions">
-          <button class="btn accent" data-act="newPost">+ New post</button>
-        </div>
-      </div>
-
-      <div class="toolbar">
-        <div class="search-box">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <input type="text" id="queueSearch" placeholder="Search captions, titles, or platforms…" autocomplete="off">
-        </div>
-        <div class="segmented" id="queueTabGroup">
-          <button class="seg-btn active" data-act="setQueueTab" data-arg="all">All</button>
-          <button class="seg-btn" data-act="setQueueTab" data-arg="draft">Drafts</button>
-          <button class="seg-btn" data-act="setQueueTab" data-arg="scheduled">Scheduled</button>
-          <button class="seg-btn" data-act="setQueueTab" data-arg="published">Published</button>
-        </div>
-      </div>
-
-      <div id="queueSections">
-        <div class="panel" id="secDrafts"><div class="panel-head"><h2>Drafts</h2><span class="sub" id="draftsCount"></span></div><div class="panel-body" id="draftsList"></div></div>
-        <div class="panel" id="secScheduled"><div class="panel-head"><h2>Scheduled</h2><span class="sub" id="scheduledCount"></span></div><div class="panel-body" id="scheduledList"></div></div>
-        <div class="panel" id="secPublished"><div class="panel-head"><h2>Published</h2><span class="sub" id="publishedCount"></span></div><div class="panel-body" id="publishedList"></div></div>
-      </div>
-    </section>
-
-    <!-- ACCOUNTS -->
-    <section class="view" id="view-accounts">
-      <div class="topbar">
-        <div>
-          <div class="eyebrow">Social Channels</div>
-          <h1>Accounts</h1>
-          <p>Connect channels via Zernio OAuth, then publish to them together from Compose.</p>
-        </div>
-        <div class="topbar-actions">
-          <button class="btn secondary" data-act="syncNow">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M23 4v6h-6M1 20v-6h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>Refresh from Zernio</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>Connect a platform</h2>
-            <span class="sub">Direct OAuth sign-in — SoLink never sees your social passwords</span>
-          </div>
-        </div>
-        <div class="panel-body">
-          <div class="connect-grid" id="connectGrid"></div>
-          <div class="hint" style="margin-top:12px;">Tip: Instagram publishing requires a Business or Creator account linked to a Facebook Page.</div>
-        </div>
-      </div>
-
-      <div class="section-title-row">
-        <h2>Connected accounts</h2>
-        <span class="sub" id="acctTotalSub"></span>
-      </div>
-      <div class="acct-grid" id="acctGrid"></div>
-    </section>
-
-    <!-- ANALYTICS -->
-    <section class="view" id="view-analytics">
-      <div class="topbar">
-        <div>
-          <div class="eyebrow">Growth &amp; Metrics</div>
-          <h1>Analytics</h1>
-          <p>Log follower snapshots, views, and engagement rates to visualize channel momentum.</p>
-        </div>
-        <div class="topbar-actions">
-          <button class="btn secondary" data-act="exportStatsCsv">Export CSV</button>
-          <button class="btn accent" data-act="openStatModal">+ Log stats</button>
-        </div>
-      </div>
-
-      <div class="stat-row" id="analyticsKpiRow"></div>
-
-      <div class="dash-grid">
-        <div class="panel">
-          <div class="panel-head">
-            <div>
-              <h2>Followers by channel</h2>
-              <span class="sub">Current audience distribution</span>
-            </div>
-          </div>
-          <div class="panel-body"><div class="chart-wrap" id="followerChart"></div></div>
         </div>
 
         <div class="panel">
-          <div class="panel-head">
-            <div>
-              <h2>Growth timeline</h2>
-              <span class="sub">Logged follower snapshots over time</span>
-            </div>
-            <select id="trendAcctFilter" class="compact-select" aria-label="Filter timeline by account"></select>
-          </div>
-          <div class="panel-body"><div class="trend-wrap" id="trendChart"></div></div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>Snapshot history</h2>
-            <span class="sub" id="statHistorySub"></span>
-          </div>
-        </div>
-        <div class="panel-body table-scroll">
-          <table id="statTable">
-            <thead>
-              <tr><th>Date</th><th>Account</th><th>Followers</th><th>Views</th><th>Engagement</th><th></th></tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- SETTINGS -->
-    <section class="view" id="view-settings">
-      <div class="topbar">
-        <div>
-          <div class="eyebrow">Configuration &amp; Data</div>
-          <h1>Settings</h1>
-          <p>Manage your Zernio API key, CORS proxy URL, reusable snippets, and local backups.</p>
-        </div>
-      </div>
-
-      <div class="notice">
-        <b>How SoLink connects.</b> SoLink uses <a href="https://zernio.com" target="_blank" rel="noopener noreferrer">Zernio</a> to link channels and schedule video posts. Create a Zernio account (first 2 connected accounts are free), generate an API key with read &amp; write access, and paste it below. Your key stays in this browser and is sent only to Zernio.
-      </div>
-
-      <div class="settings-grid">
-        <div class="panel">
-          <div class="panel-head">
-            <div>
-              <h2>Zernio API key</h2>
-              <span class="sub" id="settingsKeyBadge"></span>
-            </div>
-          </div>
+          <div class="panel-head"><h2>Notes &amp; Brand Guidelines</h2></div>
           <div class="panel-body">
-            <div class="field">
-              <label for="zKey">API key</label>
-              <div class="key-field">
-                <input type="password" id="zKey" autocomplete="off" spellcheck="false" placeholder="Paste your Zernio API key">
-                <button type="button" class="btn secondary small" data-act="toggleKeyVis" id="toggleKeyVisBtn">Show</button>
-              </div>
-            </div>
-            <label class="check">
-              <input type="checkbox" id="zRemember">
-              <span>Remember on this device (otherwise forgotten when you close this tab)</span>
-            </label>
-            <div class="topbar-actions" style="margin-top:16px;">
-              <button class="btn accent small" data-act="saveZernioKey">Save key</button>
-              <button class="btn secondary small" data-act="testZernio">Test connection</button>
-              <button class="btn danger small" data-act="clearZernioKey">Remove key</button>
-            </div>
-            <div id="connTestResult" class="conn-test-box" hidden></div>
+            <div class="field"><label for="apiNotes">Freeform notes</label><textarea id="apiNotes" placeholder="Reminders, links to developer consoles, posting cadence, brand voice…"></textarea></div>
+            <button class="btn secondary" data-act="saveNotes">Save notes</button>
           </div>
         </div>
+      </section>
 
-        <div class="panel">
-          <div class="panel-head">
-            <div>
-              <h2>API endpoint / CORS proxy</h2>
-              <span class="sub">Optional Cloudflare Worker override</span>
-            </div>
-          </div>
-          <div class="panel-body">
-            <div class="field">
-              <label for="apiBaseInput">Base URL</label>
-              <input type="url" id="apiBaseInput" placeholder="https://zernio.com/api/v1" autocomplete="off" spellcheck="false">
-              <div class="hint">Leave default unless your browser blocks direct Zernio calls (CORS). Deploy <code>proxy/worker.js</code> and paste your worker URL here.</div>
-            </div>
-            <div class="topbar-actions">
-              <button class="btn secondary small" data-act="saveApiBase">Save endpoint</button>
-              <button class="btn ghost small" data-act="resetApiBase">Reset default</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="settings-grid">
-        <div class="panel">
-          <div class="panel-head">
-            <div>
-              <h2>Caption snippets</h2>
-              <span class="sub">One-click hashtag sets or CTAs in Compose</span>
-            </div>
-          </div>
-          <div class="panel-body">
-            <div class="field">
-              <label for="snippetLabel">Snippet name</label>
-              <input type="text" id="snippetLabel" maxlength="30" placeholder="e.g. YouTube CTA, Reel Hashtags">
-            </div>
-            <div class="field">
-              <label for="snippetBody">Text to insert</label>
-              <textarea id="snippetBody" class="short-ta" placeholder="Subscribe for weekly deep dives! #creator #studio"></textarea>
-            </div>
-            <button class="btn secondary small" data-act="addSnippet">+ Add snippet</button>
-            <div id="snippetList" class="snippet-manage-list"></div>
-          </div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-head">
-            <div>
-              <h2>Backup, restore &amp; workspace</h2>
-              <span class="sub" id="storageSummary"></span>
-            </div>
-          </div>
-          <div class="panel-body">
-            <p class="hint" style="margin-top:0;margin-bottom:14px;">Posts, accounts cache, snippets, and stats live in this browser's localStorage. Your Zernio API key is stored separately and is <b>not</b> included in JSON exports.</p>
-            <div class="topbar-actions" style="justify-content:flex-start;">
-              <button class="btn secondary" data-act="exportData">Export backup (.json)</button>
-              <label class="btn secondary" style="cursor:pointer;">Import backup<input type="file" id="importFile" accept="application/json" hidden></label>
-            </div>
-            <div class="divider"></div>
-            <div class="topbar-actions" style="justify-content:flex-start;">
-              <button class="btn secondary small" data-act="loadDemoData">Load sample data</button>
-              <button class="btn danger small" data-act="resetAll">Reset all data</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head"><h2>Notes &amp; Brand Guidelines</h2></div>
-        <div class="panel-body">
-          <div class="field"><label for="apiNotes">Freeform notes</label><textarea id="apiNotes" placeholder="Reminders, links to developer consoles, posting cadence, brand voice…"></textarea></div>
-          <button class="btn secondary" data-act="saveNotes">Save notes</button>
-        </div>
-      </div>
-    </section>
-
-  </main>
+    </main>
+  </div>
 </div>
 
 <!-- MOBILE BOTTOM NAV -->
@@ -632,6 +654,18 @@
     <span>Settings</span>
   </button>
 </nav>
+
+<!-- Command Palette modal -->
+<div class="modal-bg" id="cmdModalBg" role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="modal cmd-modal">
+    <div class="cmd-input-wrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input type="text" id="cmdSearch" placeholder="Type a command or view name…" autocomplete="off">
+      <kbd>ESC</kbd>
+    </div>
+    <div class="cmd-list" id="cmdList"></div>
+  </div>
+</div>
 
 <!-- Stat log modal -->
 <div class="modal-bg" id="statModalBg" role="dialog" aria-modal="true" aria-labelledby="statModalTitle">

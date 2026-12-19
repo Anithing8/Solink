@@ -1,4 +1,4 @@
-// app.js — SoLink Studio UI: navigation, state, live previews, charts, and Zernio orchestration.
+// app.js — SoLink Studio UI: navigation, command palette, live previews, charts, and Zernio orchestration.
 
 const $ = id => document.getElementById(id);
 
@@ -6,6 +6,7 @@ let selectedAccountIds = new Set();
 let composeFile = null;
 let composeObjectUrl = null;
 let previewAccountId = null;
+let previewFrame = "card"; // "card" | "phone"
 let editingPostId = null;
 let busy = false;
 
@@ -28,6 +29,42 @@ function applyTheme(theme) {
 function toggleTheme() {
   const cur = document.documentElement.getAttribute("data-theme") || getThemePref();
   applyTheme(cur === "dark" ? "light" : "dark");
+}
+
+/* ---------- Command Palette ---------- */
+const CMD_ITEMS = [
+  { label: "New Post", hint: "Compose", act: "newPost" },
+  { label: "Go to Dashboard", hint: "View", act: "go", arg: "dashboard" },
+  { label: "Go to Compose", hint: "View", act: "go", arg: "compose" },
+  { label: "Go to Calendar", hint: "View", act: "go", arg: "calendar" },
+  { label: "Go to Drafts & Queue", hint: "View", act: "go", arg: "drafts" },
+  { label: "Go to Accounts", hint: "View", act: "go", arg: "accounts" },
+  { label: "Go to Analytics", hint: "View", act: "go", arg: "analytics" },
+  { label: "Go to Settings", hint: "View", act: "go", arg: "settings" },
+  { label: "Sync Accounts from Zernio", hint: "Action", act: "syncNow" },
+  { label: "Log Channel Stats", hint: "Analytics", act: "openStatModal" },
+  { label: "Toggle Light / Dark Theme", hint: "Theme", act: "toggleTheme" },
+  { label: "Export Workspace Backup (.json)", hint: "Data", act: "exportData" }
+];
+
+function openCmd() {
+  $("cmdSearch").value = "";
+  renderCmdList("");
+  $("cmdModalBg").classList.add("active");
+  setTimeout(() => $("cmdSearch").focus(), 20);
+}
+function closeCmd() { $("cmdModalBg").classList.remove("active"); }
+
+function renderCmdList(query) {
+  const q = query.trim().toLowerCase();
+  const items = CMD_ITEMS.filter(c => !q || c.label.toLowerCase().includes(q) || c.hint.toLowerCase().includes(q));
+  $("cmdList").innerHTML = items.length
+    ? items.map(c => `
+      <button type="button" class="cmd-item" data-act="runCmd" data-cmd-act="${c.act}" data-cmd-arg="${c.arg || ""}">
+        <span>${escapeHtml(c.label)}</span>
+        <small>${escapeHtml(c.hint)}</small>
+      </button>`).join("")
+    : `<div class="empty" style="margin:8px;">No matching commands.</div>`;
 }
 
 /* ---------- Navigation ---------- */
@@ -122,6 +159,11 @@ function escapeHtml(s) {
 
 /* ---------- Dashboard ---------- */
 function renderDashboard() {
+  const hr = new Date().getHours();
+  const greet = hr < 12 ? "Good morning · Command Center" : hr < 18 ? "Good afternoon · Command Center" : "Good evening · Command Center";
+  const gEl = $("dashGreeting");
+  if (gEl) gEl.textContent = greet;
+
   const totalFollowers = DB.accounts.reduce((s, a) => s + (+a.followers || 0), 0);
   const scheduledPosts = DB.posts.filter(p => p.status === "scheduled");
   const publishedPosts = DB.posts.filter(p => p.status === "published");
@@ -198,7 +240,7 @@ function renderDashboard() {
   $("dashAccounts").innerHTML = DB.accounts.length
     ? DB.accounts.map(a => `
       <div class="kv">
-        <span style="display:flex;align-items:center;gap:9px;min-width:0;">
+        <span style="display:flex;align-items:center;gap:10px;min-width:0;">
           <span class="connect-swatch" style="background:${a.color}">${platformSvg(a.zplatform, 13)}</span>
           <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
             <b>${escapeHtml(a.handle)}</b> <span style="color:var(--ink-soft);">· ${escapeHtml(a.platform)}</span>
@@ -217,7 +259,7 @@ function renderDashboard() {
 function postRowHTML(p, opts = {}) {
   const accts = p.accountIds.map(id => DB.accounts.find(a => a.id === id)).filter(Boolean);
   const firstAcct = accts[0];
-  const badgeColor = firstAcct ? (firstAcct.color || PLATFORM_COLORS[firstAcct.platform]) : "#6B7280";
+  const badgeColor = firstAcct ? (firstAcct.color || PLATFORM_COLORS[firstAcct.platform]) : "#6366F1";
   const badgeIcon = firstAcct ? platformSvg(firstAcct.zplatform, 18) : platformSvg("", 18);
   const tags = accts.map(a => `<span class="tag" style="background:${a.color || PLATFORM_COLORS[a.platform]}">${platformSvg(a.zplatform, 11)} ${escapeHtml(a.platform)}</span>`).join("");
 
@@ -277,7 +319,7 @@ function openPost(id) {
     </div>
     <div class="field">
       <label>Caption</label>
-      <div style="font-size:13.5px;white-space:pre-wrap;line-height:1.55;background:var(--paper);padding:12px;border-radius:8px;border:1px solid var(--line);">${escapeHtml(p.caption) || "(none)"}</div>
+      <div style="font-size:13.5px;white-space:pre-wrap;line-height:1.55;background:var(--paper);padding:12px;border-radius:10px;border:1px solid var(--line);">${escapeHtml(p.caption) || "(none)"}</div>
     </div>
     ${p.mediaUrl ? `<div class="field"><label>Media link</label><div style="font-size:12.5px;word-break:break-all;color:var(--ink-soft);">${escapeHtml(p.mediaUrl)}</div></div>` : ""}
     <div class="field">
@@ -381,6 +423,14 @@ function composeOnDate(isoDate) {
   updatePreview();
 }
 
+function setPreviewFrame(frame) {
+  previewFrame = frame;
+  document.querySelectorAll("#previewFrameGroup .seg-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.arg === frame);
+  });
+  updatePreview();
+}
+
 function renderCompose() {
   const isEditing = !!editingPostId;
   $("composeHeading").textContent = isEditing ? "Edit draft" : "Compose";
@@ -397,7 +447,6 @@ function renderCompose() {
       </label>`).join("")
     : `<div class="empty">No channels connected yet. <a href="#" data-act="go" data-arg="accounts" style="color:var(--accent);font-weight:600;">Connect an account</a> first.</div>`;
 
-  // Render snippet chips
   $("snippetBar").innerHTML = (DB.snippets || []).length
     ? `<span style="font-size:11.5px;color:var(--ink-soft);">Insert:</span>` +
       DB.snippets.map(sn => `<button type="button" class="chip-btn" data-act="insertSnippet" data-arg="${sn.id}">+ ${escapeHtml(sn.label)}</button>`).join("")
@@ -526,7 +575,6 @@ function updateComposeMeta() {
   $("ytTitleReq").classList.toggle("active", ytSelected);
   $("ytTitleReq").textContent = ytSelected ? "Required for YouTube" : "YouTube";
 
-  // Find tightest character limit among selected platforms
   let minLimit = Infinity;
   let tightestPlat = "";
   const warnings = [];
@@ -592,7 +640,7 @@ function updatePreview() {
     platform: "Social Channel",
     zplatform: "youtube",
     handle: "@yourhandle",
-    color: "#D95D24"
+    color: "#6366F1"
   };
   const initials = (activeAcct.handle || activeAcct.platform).replace("@", "").slice(0, 2).toUpperCase();
 
@@ -610,7 +658,7 @@ function updatePreview() {
   }
 
   const isYt = activeAcct.zplatform === "youtube";
-  box.innerHTML = `
+  const cardHtml = `
     <div class="mockup-card">
       <div class="mockup-head">
         <div class="mockup-avatar" style="background:${activeAcct.color}">${escapeHtml(initials)}</div>
@@ -625,12 +673,21 @@ function updatePreview() {
         ${(isYt || title) && title ? `<div class="mockup-title">${escapeHtml(title)}</div>` : ""}
         <div class="mockup-caption">${escapeHtml(cap) || "<em style='color:var(--ink-soft)'>Caption preview appears here…</em>"}</div>
       </div>
+      <div class="mockup-social-bar">
+        <span>♡ Like</span>
+        <span>💬 Comment</span>
+        <span>↗ Share</span>
+      </div>
       <div class="mockup-foot">
         <span>${isYt ? "Visibility: " + escapeHtml($("visibility").value) : "Standard feed post"}</span>
-        <span>${picked.length} channel${picked.length === 1 ? "" : "s"} selected</span>
+        <span>${picked.length} channel${picked.length === 1 ? "" : "s"}</span>
       </div>
     </div>
   `;
+
+  box.innerHTML = previewFrame === "phone"
+    ? `<div class="mockup-frame-phone">${cardHtml}</div>`
+    : cardHtml;
 }
 
 function buildPost(status) {
@@ -884,7 +941,7 @@ function renderCalendar() {
 
     const postsHtml = dayPosts.slice(0, 3).map(p => {
       const a = DB.accounts.find(x => x.id === p.accountIds[0]);
-      const color = a ? (a.color || PLATFORM_COLORS[a.platform]) : "#6B7280";
+      const color = a ? (a.color || PLATFORM_COLORS[a.platform]) : "#6366F1";
       const timeStr = new Date(p.scheduleTime || p.publishedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
       return `<div class="cal-post" style="background:${color}" data-act="openPost" data-arg="${p.id}" title="${escapeHtml(p.title || p.caption)}">${timeStr} ${escapeHtml(p.title || p.caption) || "(post)"}</div>`;
     }).join("");
@@ -995,6 +1052,7 @@ function renderAccounts() {
       const postsCount = DB.posts.filter(p => p.accountIds.includes(a.id)).length;
       return `
         <div class="acct-card">
+          <div class="acct-card-strip" style="background:${a.color}"></div>
           <div class="top">
             <div class="acct-avatar" style="background:${a.color}">${escapeHtml(initials)}</div>
             <div style="flex:1;min-width:0;">
@@ -1071,8 +1129,8 @@ function renderAnalytics() {
   const maxF = Math.max(1, ...DB.accounts.map(a => +a.followers || 0));
   $("followerChart").innerHTML = DB.accounts.length
     ? DB.accounts.map(a => {
-      const h = Math.max(8, Math.round(((+a.followers || 0) / maxF) * 146));
-      const color = a.color || PLATFORM_COLORS[a.platform] || "#D95D24";
+      const h = Math.max(10, Math.round(((+a.followers || 0) / maxF) * 150));
+      const color = a.color || PLATFORM_COLORS[a.platform] || "#6366F1";
       return `
         <div class="bar-col">
           <div class="bar-val">${fmt(a.followers || 0)}</div>
@@ -1082,7 +1140,6 @@ function renderAnalytics() {
     }).join("")
     : `<div class="empty" style="width:100%;">Connect channels or log stats to visualize follower distribution.</div>`;
 
-  // Account filter dropdown for trend chart
   const filterSel = $("trendAcctFilter");
   const prevFilter = filterSel.value || "all";
   filterSel.innerHTML = `<option value="all">All channels</option>` +
@@ -1093,7 +1150,7 @@ function renderAnalytics() {
 
   const tbody = document.querySelector("#statTable tbody");
   const rows = [...DB.stats].sort((a, b) => new Date(b.date) - new Date(a.date));
-  $("statHistorySub").textContent = `${rows.length} entry${rows.length === 1 ? "" : "ies"}`;
+  $("statHistorySub").textContent = `${rows.length} entr${rows.length === 1 ? "y" : "ies"}`;
   tbody.innerHTML = rows.length
     ? rows.map(s => {
       const a = DB.accounts.find(x => x.id === s.accountId);
@@ -1122,7 +1179,6 @@ function renderTrendChart(accountFilter) {
     return;
   }
 
-  // Group by date if "all"
   const byDate = new Map();
   filtered.forEach(s => {
     const prev = byDate.get(s.date) || 0;
@@ -1165,7 +1221,7 @@ function renderTrendChart(accountFilter) {
       <text x="${padL - 6}" y="${h - padB}" text-anchor="end" font-size="10" fill="var(--ink-soft)">${fmt(minV)}</text>
       <path d="${areaPath}" fill="url(#trendGrad)"/>
       <path d="${linePath}" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-      ${coords.map(c => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="var(--paper-raised)" stroke="${stroke}" stroke-width="2"><title>${escapeHtml(c.date)}: ${fmt(c.val)}</title></circle>`).join("")}
+      ${coords.map(c => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.5" fill="var(--paper-raised)" stroke="${stroke}" stroke-width="2.2"><title>${escapeHtml(c.date)}: ${fmt(c.val)}</title></circle>`).join("")}
       <text x="${coords[0].x.toFixed(1)}" y="${h - 8}" text-anchor="start" font-size="10" fill="var(--ink-soft)">${escapeHtml(coords[0].date.slice(5))}</text>
       <text x="${coords[coords.length - 1].x.toFixed(1)}" y="${h - 8}" text-anchor="end" font-size="10" fill="var(--ink-soft)">${escapeHtml(coords[coords.length - 1].date.slice(5))}</text>
     </svg>
@@ -1440,6 +1496,8 @@ function refreshBackground() {
 /* ---------- Event Delegation (100% CSP-Safe, Zero Inline Handlers) ---------- */
 const ACTIONS = {
   go,
+  openCmd,
+  closeCmd,
   newPost,
   clearCompose,
   cancelEdit,
@@ -1462,6 +1520,7 @@ const ACTIONS = {
   insertSnippet,
   presetTime,
   setPreviewAccount,
+  setPreviewFrame,
   calShift,
   setCalFilter,
   setQueueTab,
@@ -1493,6 +1552,13 @@ const ACTIONS = {
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-act]");
   if (!el) return;
+  if (el.dataset.act === "runCmd") {
+    e.preventDefault();
+    closeCmd();
+    const fn = ACTIONS[el.dataset.cmdAct];
+    if (fn) fn(el.dataset.cmdArg);
+    return;
+  }
   const fn = ACTIONS[el.dataset.act];
   if (!fn) return;
   e.preventDefault();
@@ -1509,6 +1575,12 @@ document.addEventListener("change", e => {
 });
 
 document.addEventListener("keydown", e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    if ($("cmdModalBg").classList.contains("active")) closeCmd();
+    else openCmd();
+    return;
+  }
   if (e.key === "Escape") {
     document.querySelectorAll(".modal-bg.active").forEach(m => m.classList.remove("active"));
   }
@@ -1518,7 +1590,7 @@ document.addEventListener("keydown", e => {
   }
 });
 
-["postModalBg", "statModalBg", "dayModalBg"].forEach(id => {
+["postModalBg", "statModalBg", "dayModalBg", "cmdModalBg"].forEach(id => {
   const el = $(id);
   if (el) el.addEventListener("click", e => { if (e.target.id === id) el.classList.remove("active"); });
 });
@@ -1530,6 +1602,7 @@ document.addEventListener("DOMContentLoaded", () => {
     b.addEventListener("click", () => go(b.dataset.view));
   });
 
+  $("cmdSearch").addEventListener("input", e => renderCmdList(e.target.value));
   $("caption").addEventListener("input", updateComposeMeta);
   $("postTitle").addEventListener("input", updatePreview);
   $("visibility").addEventListener("change", updatePreview);
@@ -1544,7 +1617,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Drag & drop on video dropzone
   const drop = $("drop");
   if (drop) {
     ["dragenter", "dragover"].forEach(ev => {
